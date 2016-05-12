@@ -40,7 +40,7 @@ distutils.sysconfig import get_python_lib; print(get_python_lib(1))")}
 
 Name:             pki-core
 Version:          10.2.5
-Release:          6%{?dist}
+Release:          10%{?dist}
 Summary:          Certificate System - PKI Core Components
 URL:              http://pki.fedoraproject.org/
 License:          GPLv2
@@ -144,12 +144,32 @@ Source0:          http://pki.fedoraproject.org/pki/sources/%{name}/%{version}/%{
 Source0:          http://pki.fedoraproject.org/pki/sources/%{name}/%{version}/%{release}/%{name}-%{version}%{?prerel}.tar.gz
 %endif
 
+## pki-core-10.2.5-2
+## pki-core-10.2.5-3
 Patch1:           pki-core-rhel-7-2.patch
+## pki-core-10.2.5-4
+## pki-core-10.2.5-5
 Patch2:           pki-core-handle-JSON-decode-error.patch
 Patch3:           pki-core-fix-exception-when-talking-to-Dogtag-9-systems.patch
+## pki-core-10.2.5-6
 Patch4:           pki-core-added-CLI-to-update-cert-data-and-request-in-CS-cfg.patch
 Patch5:           pki-core-fixed-pkidbuser-group-memberships.patch
 Patch6:           pki-core-added-support-for-secure-database-connection-in-CLI.patch
+## pki-core-10.2.5-7
+Patch7:           pki-core-Added-support-for-existing-CA-case.patch
+Patch8:           pki-core-Fixed-mismatching-certificate-validity-calculation.patch
+Patch9:           pki-core-Fix-to-determine-supported-javadoc-options.patch
+## pki-core-10.2.5-8
+Patch10:          pki-core-Use-correct-textual-encoding-for-PKCS-7-objects.patch
+## pki-core-10.2.5-9
+Patch11:          pki-core-Added-support-for-cloning-3rd-party-CA-certificates.patch
+Patch12:          pki-core-Fixed-certificate-chain-import-problem.patch
+Patch13:          pki-core-Fix-escaping-of-password-fields-to-prevent-interpolation.patch
+Patch14:          pki-core-Install-tools-clean-up.patch
+Patch15:          pki-core-Fixed-KRA-install-problem.patch
+Patch16:          pki-core-Fixed-missing-trust-flags-in-certificate-backup.patch
+## pki-core-10.2.5-10
+Patch17:          pki-core-Make-PKIInstance-and-PKISubsystem-hashable.patch
 
 %global saveFileContext() \
 if [ -s /etc/selinux/config ]; then \
@@ -647,6 +667,17 @@ This package is a part of the PKI Core used by the Certificate System.
 %patch4 -p1
 %patch5 -p1
 %patch6 -p1
+%patch7 -p1
+%patch8 -p1
+%patch9 -p1
+%patch10 -p1
+%patch11 -p1
+%patch12 -p1
+%patch13 -p1
+%patch14 -p1
+%patch15 -p1
+%patch16 -p1
+%patch17 -p1
 
 %clean
 %{__rm} -rf %{buildroot}
@@ -834,6 +865,7 @@ systemctl daemon-reload
 %{python_sitelib}/pki/*.py
 %{python_sitelib}/pki/*.pyc
 %{python_sitelib}/pki/*.pyo
+%{python_sitelib}/pki/cli/
 %dir %{_localstatedir}/log/pki
 %{_sbindir}/pki-upgrade
 %{_mandir}/man8/pki-upgrade.8.gz
@@ -990,6 +1022,27 @@ systemctl daemon-reload
 %endif # %{with server}
 
 %changelog
+* Thu Apr 21 2016 Dogtag Team <pki-devel@redhat.com> 10.2.5-10
+- Bugzilla Bug #1318302 - pkispawn ignores 3rd-party CA certs in
+  pki_clone_pkcs12_path (python hash fix)
+
+* Fri Mar 18 2016 Dogtag Team <pki-devel@redhat.com> 10.2.5-9
+- Bugzilla Bug #1318302 - pkispawn ignores 3rd-party CA certs in
+  pki_clone_pkcs12_path
+- Bugzilla Bug #1320580 - IPA replica installation fails if password
+  has %% character in it.
+
+* Fri Mar 18 2016 Dogtag Team <pki-devel@redhat.com> 10.2.5-8
+- PKI TRAC Ticket #1699 - CA PKCS7 display does not seem to be properly
+  formatted
+
+* Thu Feb 18 2016 Dogtag Team <pki-devel@redhat.com> 10.2.5-7
+- Bugzilla Bug #1289323 -  [RFE] Provide the user the ability to import their
+  own CA certificate with private key [edewata]
+- Bugzilla Bug #1277691 - ipa-cacert-manage renew failed with validity
+  out of range [edewata]
+- PKI TRAC Ticket #2040 - Determine supported javadoc options [mharmsen]
+
 * Mon Sep 21 2015 Dogtag Team <pki-devel@redhat.com> 10.2.5-6
 - Bugzilla Bug #1258630 - Upgraded CA lacks ca.sslserver.certreq
   in CS.cfg [edewata]
