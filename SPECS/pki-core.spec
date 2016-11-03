@@ -1,8 +1,27 @@
-# Python
-%{!?python_sitelib: %global python_sitelib %(%{__python} -c "from
-distutils.sysconfig import get_python_lib; print(get_python_lib())")}
-%{!?python_sitearch: %global python_sitearch %(%{__python} -c "from
-distutils.sysconfig import get_python_lib; print(get_python_lib(1))")}
+# Python, keep every statement on a single line
+%{!?__python2: %global __python2 /usr/bin/python2}
+%{!?python2_sitelib: %global python2_sitelib %(%{__python2} -c "from distutils.sysconfig import get_python_lib; print(get_python_lib())")}
+
+%if 0%{?rhel} || 0%{?fedora} < 24
+%global with_python3 0
+%else
+%global with_python3 1
+%endif
+
+%if 0%{?rhel}
+# Package RHEL-specific RPMS Only
+%global package_rhel_packages 1
+# Package RHCS-specific RPMS Only
+%global package_rhcs_packages 0
+%define pki_core_rhel_version 10.3.3
+%else
+# 0%{?fedora}
+# Fedora always packages all RPMS
+%global package_fedora_packages 1
+%endif
+
+# Java
+%define java_home /usr/lib/jvm/jre-1.8.0-openjdk
 
 # Tomcat
 %if 0%{?fedora} >= 23
@@ -16,10 +35,16 @@ distutils.sysconfig import get_python_lib; print(get_python_lib(1))")}
 
 # RESTEasy
 %if 0%{?rhel}
+%define jaxrs_api_jar /usr/share/java/resteasy-base/jaxrs-api.jar
 %define resteasy_lib /usr/share/java/resteasy-base
 %else
-# 0%{?fedora}
+%if 0%{?fedora} >= 24
+%define jaxrs_api_jar /usr/share/java/jboss-jaxrs-2.0-api.jar
 %define resteasy_lib /usr/share/java/resteasy
+%else
+%define jaxrs_api_jar /usr/share/java/resteasy/jaxrs-api.jar
+%define resteasy_lib /usr/share/java/resteasy
+%endif
 %endif
 
 # Dogtag
@@ -39,7 +64,7 @@ distutils.sysconfig import get_python_lib; print(get_python_lib(1))")}
 %define pki_homedir /usr/share/pki
 
 Name:             pki-core
-Version:          10.2.5
+Version:          10.3.3
 Release:          10%{?dist}
 Summary:          Certificate System - PKI Core Components
 URL:              http://pki.fedoraproject.org/
@@ -49,8 +74,9 @@ Group:            System Environment/Daemons
 BuildRoot:        %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 
 BuildRequires:    cmake >= 2.8.9-1
+BuildRequires:    gcc-c++
 BuildRequires:    zip
-BuildRequires:    java-devel >= 1:1.7.0
+BuildRequires:    java-1.8.0-openjdk-devel
 BuildRequires:    redhat-rpm-config
 BuildRequires:    ldapjdk
 BuildRequires:    apache-commons-cli
@@ -87,6 +113,16 @@ BuildRequires:    resteasy-base-jaxrs >= 3.0.6-1
 BuildRequires:    resteasy-base-jaxrs-api >= 3.0.6-1
 BuildRequires:    resteasy-base-jackson-provider >= 3.0.6-1
 %else
+%if 0%{?fedora} >= 24
+BuildRequires:    jboss-annotations-1.2-api
+BuildRequires:    jboss-jaxrs-2.0-api
+BuildRequires:    jboss-logging
+BuildRequires:    resteasy-atom-provider >= 3.0.17-1
+BuildRequires:    resteasy-client >= 3.0.17-1
+BuildRequires:    resteasy-jaxb-provider >= 3.0.17-1
+BuildRequires:    resteasy-core >= 3.0.17-1
+BuildRequires:    resteasy-jackson-provider >= 3.0.17-1
+%else
 %if 0%{?fedora} >= 22
 # Starting from Fedora 22, resteasy packages were split into
 # subpackages.
@@ -100,27 +136,54 @@ BuildRequires:    resteasy-jackson-provider >= 3.0.6-7
 BuildRequires:    resteasy >= 3.0.6-2
 %endif
 %endif
+%endif
 
 %if ! 0%{?rhel}
 BuildRequires:    pylint
+%if 0%{?fedora} >= 24
+BuildRequires:    python-flake8 >= 2.5.4
+BuildRequires:    python3-flake8 >= 2.5.4
+# python-flake8 2.5.4 package should require pyflakes >= 1.2.3
+BuildRequires:    pyflakes >= 1.2.3
+# python3-flake8 2.5.4 package should require python3-pyflakes >= 1.2.3
+BuildRequires:    python3-pyflakes >= 1.2.3
+%else
+BuildRequires:    python-flake8
+BuildRequires:    python3-flake8
+%endif
 %endif
 
 BuildRequires:    python-nss
-BuildRequires:    python-requests
+BuildRequires:    python-requests >= 2.6.0
+BuildRequires:    python-six
 BuildRequires:    libselinux-python
 BuildRequires:    policycoreutils-python
+%if 0%{?fedora} >= 23
+BuildRequires:    policycoreutils-python-utils
+%endif
 BuildRequires:    python-ldap
 BuildRequires:    junit
 BuildRequires:    jpackage-utils >= 0:1.7.5-10
-BuildRequires:    jss >= 4.2.6-35
+BuildRequires:    jss >= 4.2.6-40
 BuildRequires:    systemd-units
 
 %if 0%{?rhel}
-BuildRequires:    tomcatjss >= 7.1.0-6
+BuildRequires:    tomcatjss >= 7.1.2-2
 %else
-BuildRequires:    tomcatjss >= 7.1.2
+%if 0%{?fedora} >= 23
+BuildRequires:    tomcatjss >= 7.1.3
+%else
+BuildRequires:    tomcatjss >= 7.1.2-2
+%endif
 %endif
 
+%if 0%{?with_python3}
+BuildRequires:  python3-devel
+BuildRequires:  python3-nss
+BuildRequires:  python3-requests >= 2.6.0
+BuildRequires:  python3-six
+%endif  # with_python3
+BuildRequires:  python-devel
 
 # additional build requirements needed to build native 'tpsclient'
 # REMINDER:  Revisit these once 'tpsclient' is rewritten as a Java app
@@ -144,32 +207,27 @@ Source0:          http://pki.fedoraproject.org/pki/sources/%{name}/%{version}/%{
 Source0:          http://pki.fedoraproject.org/pki/sources/%{name}/%{version}/%{release}/%{name}-%{version}%{?prerel}.tar.gz
 %endif
 
-## pki-core-10.2.5-2
-## pki-core-10.2.5-3
-Patch1:           pki-core-rhel-7-2.patch
-## pki-core-10.2.5-4
-## pki-core-10.2.5-5
-Patch2:           pki-core-handle-JSON-decode-error.patch
-Patch3:           pki-core-fix-exception-when-talking-to-Dogtag-9-systems.patch
-## pki-core-10.2.5-6
-Patch4:           pki-core-added-CLI-to-update-cert-data-and-request-in-CS-cfg.patch
-Patch5:           pki-core-fixed-pkidbuser-group-memberships.patch
-Patch6:           pki-core-added-support-for-secure-database-connection-in-CLI.patch
-## pki-core-10.2.5-7
-Patch7:           pki-core-Added-support-for-existing-CA-case.patch
-Patch8:           pki-core-Fixed-mismatching-certificate-validity-calculation.patch
-Patch9:           pki-core-Fix-to-determine-supported-javadoc-options.patch
-## pki-core-10.2.5-8
-Patch10:          pki-core-Use-correct-textual-encoding-for-PKCS-7-objects.patch
-## pki-core-10.2.5-9
-Patch11:          pki-core-Added-support-for-cloning-3rd-party-CA-certificates.patch
-Patch12:          pki-core-Fixed-certificate-chain-import-problem.patch
-Patch13:          pki-core-Fix-escaping-of-password-fields-to-prevent-interpolation.patch
-Patch14:          pki-core-Install-tools-clean-up.patch
-Patch15:          pki-core-Fixed-KRA-install-problem.patch
-Patch16:          pki-core-Fixed-missing-trust-flags-in-certificate-backup.patch
-## pki-core-10.2.5-10
-Patch17:          pki-core-Make-PKIInstance-and-PKISubsystem-hashable.patch
+## pki-core-10.3.3-2
+Patch1:           pki-core-Fix-build-on-Fedora-25.patch
+## pki-core-10.3.3-3
+Patch2:           pki-core-post-re-base.patch
+## pki-core-10.3.3-5
+Patch3:           pki-core-beta.patch
+## pki-core-10.3.3-7
+Patch4:           pki-core-snapshot-1.patch
+## pki-core-10.3.3-8
+Patch5:           pki-core-snapshot-2.patch
+## pki-core-10.3.3-9
+Patch6:           pki-core-snapshot-3.patch
+## pki-core-10.3.3-10
+Patch7:           pki-core-snapshot-4.patch
+
+# Obtain version phase number (e. g. - used by "alpha", "beta", etc.)
+#
+#     NOTE:  For "alpha" releases, will be ".a1", ".a2", etc.
+#            For "beta" releases, will be ".b1", ".b2", etc.
+#
+%define version_phase "%(echo `echo %{version} | awk -F. '{ print $4 }'`)"
 
 %global saveFileContext() \
 if [ -s /etc/selinux/config ]; then \
@@ -201,6 +259,9 @@ PKI Core contains ALL top-level java-based Tomcat PKI components:      \
                                                                        \
   * pki-symkey                                                         \
   * pki-base                                                           \
+  * pki-base-python2 (alias for pki-base)                              \
+  * pki-base-python3                                                   \
+  * pki-base-java                                                      \
   * pki-tools                                                          \
   * pki-server                                                         \
   * pki-ca                                                             \
@@ -213,28 +274,24 @@ PKI Core contains ALL top-level java-based Tomcat PKI components:      \
 which comprise the following corresponding PKI subsystems:             \
                                                                        \
   * Certificate Authority (CA)                                         \
-  * Data Recovery Manager (DRM)                                        \
+  * Key Recovery Authority (KRA)                                        \
   * Online Certificate Status Protocol (OCSP) Manager                  \
   * Token Key Service (TKS)                                            \
   * Token Processing Service (TPS)                                     \
                                                                        \
-For deployment purposes, PKI Core contains fundamental packages        \
-required by BOTH native-based Apache AND java-based Tomcat             \
-Certificate System instances consisting of the following components:   \
+Python clients need only install the pki-base package.  This           \
+package contains the python REST client packages and the client        \
+upgrade framework.                                                     \
                                                                        \
-  * pki-tools                                                          \
+Java clients should install the pki-base-java package.  This package   \
+contains the legacy and REST Java client packages.  These clients      \
+should also consider installing the pki-tools package, which contain   \
+native and Java-based PKI tools and utilities.                         \
                                                                        \
-Additionally, PKI Core contains the following fundamental packages     \
-required ONLY by ALL java-based Tomcat Certificate System instances:   \
-                                                                       \
-  * pki-symkey                                                         \
-  * pki-base                                                           \
-  * pki-tools                                                          \
-  * pki-server                                                         \
-                                                                       \
-PKI Core also includes the following components:                       \
-                                                                       \
-  * pki-javadoc                                                        \
+Certificate Server instances require the fundamental classes and       \
+modules in pki-base and pki-base-java, as well as the utilities in     \
+pki-tools.  The main server classes are in pki-server, with subsystem  \
+specific Java classes and resources in pki-ca, pki-kra, pki-ocsp etc.  \
                                                                        \
 Finally, if Certificate System is being deployed as an individual or   \
 set of standalone rather than embedded server(s)/service(s), it is     \
@@ -261,14 +318,31 @@ least one PKI Theme package:                                           \
 Summary:          Symmetric Key JNI Package
 Group:            System Environment/Libraries
 
-Requires:         java-headless >= 1:1.7.0
+Requires:         java-1.8.0-openjdk-headless
 Requires:         nss
 Requires:         jpackage-utils >= 0:1.7.5-10
-Requires:         jss >= 4.2.6-35
+Requires:         jss >= 4.2.6-40
 
 Provides:         symkey = %{version}-%{release}
 
 Obsoletes:        symkey < %{version}-%{release}
+
+%if 0%{?rhel}
+## Because RHCS 9.0 does not run on RHEL 7.3+, obsolete all
+## RHCS 9.0 packages that can be replaced by RHCS 9.1 packages:
+# pki-console
+Obsoletes:        pki-console < 10.3.0
+# pki-core
+Obsoletes:        pki-core-debug = 10.2.6
+Obsoletes:        pki-ocsp < 10.3.0
+Obsoletes:        pki-tks < 10.3.0
+Obsoletes:        pki-tps < 10.3.0
+# redhat-pki
+Obsoletes:        redhat-pki < 10.3.0
+# redhat-pki-theme
+Obsoletes:        redhat-pki-console-theme < 10.3.0
+Obsoletes:        redhat-pki-server-theme < 10.3.0
+%endif
 
 %description -n   pki-symkey
 The Symmetric Key Java Native Interface (JNI) package supplies various native
@@ -287,25 +361,40 @@ BuildArch:        noarch
 
 Provides:         pki-common = %{version}-%{release}
 Provides:         pki-util = %{version}-%{release}
+Provides:         pki-base-python2 = %{version}-%{release}
 
 Obsoletes:        pki-common < %{version}-%{release}
 Obsoletes:        pki-util < %{version}-%{release}
 
 Conflicts:        freeipa-server < 3.0.0
+Requires:         python-nss
+Requires:         python-requests >= 2.6.0
+Requires:         python-six
+
+%description -n   pki-base
+The PKI Framework contains the common and client libraries and utilities
+written in Python.  This package is a part of the PKI Core used by the
+Certificate System.
+
+%{overview}
+
+%package -n       pki-base-java
+Summary:          Certificate System - Java Framework
+Group:            System Environment/Base
+BuildArch:        noarch
+
 Requires:         apache-commons-cli
 Requires:         apache-commons-codec
 Requires:         apache-commons-io
 Requires:         apache-commons-lang
 Requires:         apache-commons-logging
 Requires:         jakarta-commons-httpclient
-Requires:         java-headless >= 1:1.7.0
+Requires:         java-1.8.0-openjdk-headless
 Requires:         javassist
 Requires:         jpackage-utils >= 0:1.7.5-10
-Requires:         jss >= 4.2.6-35
+Requires:         jss >= 4.2.6-40
 Requires:         ldapjdk
-Requires:         python-ldap
-Requires:         python-lxml
-Requires:         python-requests >= 1.1.0-3
+Requires:         pki-base = %{version}-%{release}
 
 %if 0%{?rhel}
 # 'resteasy-base' is a subset of the complete set of
@@ -317,6 +406,13 @@ Requires:    resteasy-base-jaxb-provider >= 3.0.6-1
 Requires:    resteasy-base-jaxrs >= 3.0.6-1
 Requires:    resteasy-base-jaxrs-api >= 3.0.6-1
 Requires:    resteasy-base-jackson-provider >= 3.0.6-1
+%else
+%if 0%{?fedora} >= 24
+Requires:    resteasy-atom-provider >= 3.0.17-1
+Requires:    resteasy-client >= 3.0.17-1
+Requires:    resteasy-jaxb-provider >= 3.0.17-1
+Requires:    resteasy-core >= 3.0.17-1
+Requires:    resteasy-jackson-provider >= 3.0.17-1
 %else
 %if 0%{?fedora} >= 22
 # Starting from Fedora 22, resteasy packages were split into
@@ -331,18 +427,44 @@ Requires:    resteasy-jackson-provider >= 3.0.6-7
 Requires:         resteasy >= 3.0.6-2
 %endif
 %endif
+%endif
 
 Requires:         xalan-j2
 Requires:         xerces-j2
 Requires:         xml-commons-apis
 Requires:         xml-commons-resolver
 
-%description -n   pki-base
-The PKI Framework contains the common and client libraries and utilities.
+%description -n   pki-base-java
+The PKI Framework contains the common and client libraries and utilities
+written in Java.  This package is a part of the PKI Core used by the
+Certificate System.
+
 This package is a part of the PKI Core used by the Certificate System.
 
 %{overview}
 
+%if 0%{?with_python3}
+
+%package -n       pki-base-python3
+Summary:          Certificate System - PKI Framework
+Group:            System Environment/Base
+
+BuildArch:        noarch
+
+Requires:         pki-base = %{version}-%{release}
+
+Requires:         python3-nss
+Requires:         python3-requests >= 2.6.0
+Requires:         python3-six
+
+%description -n   pki-base-python3
+This package contains PKI client library for Python 3.
+
+This package is a part of the PKI Core used by the Certificate System.
+
+%{overview}
+
+%endif  # with_python3 for python3-pki
 
 %package -n       pki-tools
 Summary:          Certificate System - PKI Tools
@@ -357,9 +479,17 @@ Obsoletes:        pki-java-tools < %{version}-%{release}
 Requires:         openldap-clients
 Requires:         nss
 Requires:         nss-tools
-Requires:         java-headless >= 1:1.7.0
+Requires:         java-1.8.0-openjdk-headless
 Requires:         pki-base = %{version}-%{release}
+Requires:         pki-base-java = %{version}-%{release}
 Requires:         jpackage-utils >= 0:1.7.5-10
+%if 0%{?fedora} >= 23
+Requires:         tomcat-servlet-3.1-api
+%else
+%if 0%{?fedora} >= 22
+Requires:         tomcat-servlet-3.0-api >= 7.0.68
+%endif
+%endif
 
 %description -n   pki-tools
 This package contains PKI executables that can be used to help make
@@ -386,7 +516,8 @@ Obsoletes:        pki-deploy < %{version}-%{release}
 Obsoletes:        pki-setup < %{version}-%{release}
 Obsoletes:        pki-silent < %{version}-%{release}
 
-Requires:         java-headless >= 1:1.7.0
+Requires:         java-1.8.0-openjdk-headless
+Requires:         hostname
 Requires:         net-tools
 
 %if 0%{?rhel}
@@ -395,12 +526,18 @@ Requires:    nuxwdog-client-java >= 1.0.1-11
 Requires:    nuxwdog-client-java >= 1.0.3
 %endif
 
-Requires:         perl(File::Slurp)
 Requires:         policycoreutils
 Requires:         openldap-clients
 Requires:         pki-base = %{version}-%{release}
+Requires:         pki-base-java = %{version}-%{release}
 Requires:         pki-tools = %{version}-%{release}
+Requires:         python-ldap
+Requires:         python-lxml
+Requires:         libselinux-python
 Requires:         policycoreutils-python
+%if 0%{?fedora} >= 23
+Requires:         policycoreutils-python-utils
+%endif
 
 %if 0%{?fedora} >= 21
 Requires:         selinux-policy-targeted >= 3.13.1-9
@@ -411,17 +548,17 @@ Requires:         selinux-policy-targeted >= 3.12.1-153
 Obsoletes:        pki-selinux
 
 %if 0%{?rhel}
-Requires:         tomcat >= 7.0.54
+Requires:         tomcat >= 7.0.69
 %else
-Requires:         tomcat >= 7.0.47
+Requires:         tomcat >= 7.0.68
 %if 0%{?fedora} >= 23
 Requires:         tomcat-el-3.0-api
 Requires:         tomcat-jsp-2.3-api
 Requires:         tomcat-servlet-3.1-api
 %else
-Requires:         tomcat-el-2.2-api
-Requires:         tomcat-jsp-2.2-api
-Requires:         tomcat-servlet-3.0-api
+Requires:         tomcat-el-2.2-api >= 7.0.68
+Requires:         tomcat-jsp-2.2-api >= 7.0.68
+Requires:         tomcat-servlet-3.0-api >= 7.0.68
 %endif
 %endif
 
@@ -432,16 +569,37 @@ Requires(postun): systemd-units
 Requires(pre):    shadow-utils
 
 %if 0%{?rhel}
-Requires:    tomcatjss >= 7.1.0-6
+Requires:         tomcatjss >= 7.1.2-2
 %else
-Requires:    tomcatjss >= 7.1.2
+%if 0%{?fedora} >= 23
+Requires:         tomcatjss >= 7.1.3
+%else
+Requires:         tomcatjss >= 7.1.2-2
+%endif
+%endif
+
+%if 0%{?rhel}
+## Because RHCS 9.0 does not run on RHEL 7.3+, obsolete all
+## RHCS 9.0 packages that can be replaced by RHCS 9.1 packages:
+# pki-console
+Obsoletes:        pki-console < 10.3.0
+# pki-core
+Obsoletes:        pki-core-debug = 10.2.6
+Obsoletes:        pki-ocsp < 10.3.0
+Obsoletes:        pki-tks < 10.3.0
+Obsoletes:        pki-tps < 10.3.0
+# redhat-pki
+Obsoletes:        redhat-pki < 10.3.0
+# redhat-pki-theme
+Obsoletes:        redhat-pki-console-theme < 10.3.0
+Obsoletes:        redhat-pki-server-theme < 10.3.0
 %endif
 
 %description -n   pki-server
 The PKI Server Framework is required by the following four PKI subsystems:
 
     the Certificate Authority (CA),
-    the Data Recovery Manager (DRM),
+    the Key Recovery Authority (KRA),
     the Online Certificate Status Protocol (OCSP) Manager,
     the Token Key Service (TKS), and
     the Token Processing Service (TPS).
@@ -457,7 +615,7 @@ Group:            System Environment/Daemons
 
 BuildArch:        noarch
 
-Requires:         java-headless >= 1:1.7.0
+Requires:         java-1.8.0-openjdk-headless
 Requires:         pki-server = %{version}-%{release}
 Requires(post):   systemd-units
 Requires(preun):  systemd-units
@@ -479,30 +637,30 @@ provided by the PKI Core used by the Certificate System.
 
 
 %package -n       pki-kra
-Summary:          Certificate System - Data Recovery Manager
+Summary:          Certificate System - Key Recovery Authority
 Group:            System Environment/Daemons
 
 BuildArch:        noarch
 
-Requires:         java-headless >= 1:1.7.0
+Requires:         java-1.8.0-openjdk-headless
 Requires:         pki-server = %{version}-%{release}
 Requires(post):   systemd-units
 Requires(preun):  systemd-units
 Requires(postun): systemd-units
 
 %description -n   pki-kra
-The Data Recovery Manager (DRM) is an optional PKI subsystem that can act
-as a Key Recovery Authority (KRA).  When configured in conjunction with the
-Certificate Authority (CA), the DRM stores private encryption keys as part of
+The Key Recovery Authority (KRA) is an optional PKI subsystem that can act
+as a key archival facility.  When configured in conjunction with the
+Certificate Authority (CA), the KRA stores private encryption keys as part of
 the certificate enrollment process.  The key archival mechanism is triggered
 when a user enrolls in the PKI and creates the certificate request.  Using the
 Certificate Request Message Format (CRMF) request format, a request is
 generated for the user's private encryption key.  This key is then stored in
-the DRM which is configured to store keys in an encrypted format that can only
+the KRA which is configured to store keys in an encrypted format that can only
 be decrypted by several agents requesting the key at one time, providing for
 protection of the public encryption keys for the users in the PKI deployment.
 
-Note that the DRM archives encryption keys; it does NOT archive signing keys,
+Note that the KRA archives encryption keys; it does NOT archive signing keys,
 since such archival would undermine non-repudiation properties of signing keys.
 
 This package is one of the top-level java-based Tomcat PKI subsystems
@@ -517,8 +675,12 @@ Group:            System Environment/Daemons
 
 BuildArch:        noarch
 
-Requires:         java-headless >= 1:1.7.0
+Requires:         java-1.8.0-openjdk-headless
+%if 0%{?package_fedora_packages} || 0%{?package_rhel_packages}
 Requires:         pki-server = %{version}-%{release}
+%else
+Requires:         pki-server >= %{pki_core_rhel_version}
+%endif
 Requires(post):   systemd-units
 Requires(preun):  systemd-units
 Requires(postun): systemd-units
@@ -557,9 +719,14 @@ Group:            System Environment/Daemons
 
 BuildArch:        noarch
 
-Requires:         java-headless >= 1:1.7.0
+Requires:         java-1.8.0-openjdk-headless
+%if 0%{?package_fedora_packages} || 0%{?package_rhel_packages}
 Requires:         pki-server = %{version}-%{release}
 Requires:         pki-symkey = %{version}-%{release}
+%else
+Requires:         pki-server >= %{pki_core_rhel_version}
+Requires:         pki-symkey >= %{pki_core_rhel_version}
+%endif
 Requires(post):   systemd-units
 Requires(preun):  systemd-units
 Requires(postun): systemd-units
@@ -596,20 +763,26 @@ Provides:         pki-tps-client
 Obsoletes:        pki-tps-tomcat
 Obsoletes:        pki-tps-client
 
-Requires:         java-headless >= 1:1.7.0
+Requires:         java-1.8.0-openjdk-headless
+%if 0%{?package_fedora_packages} || 0%{?package_rhel_packages}
 Requires:         pki-server = %{version}-%{release}
+%else
+Requires:         pki-server >= %{pki_core_rhel_version}
+%endif
 Requires(post):   systemd-units
 Requires(preun):  systemd-units
 Requires(postun): systemd-units
 
 # additional runtime requirements needed to run native 'tpsclient'
 # REMINDER:  Revisit these once 'tpsclient' is rewritten as a Java app
-Requires:         mod_nss
-Requires:         mod_revocator
 Requires:         nss >= 3.14.3
 Requires:         nss-tools >= 3.14.3
 Requires:         openldap-clients
+%if 0%{?package_fedora_packages} || 0%{?package_rhel_packages}
 Requires:         pki-symkey = %{version}-%{release}
+%else
+Requires:         pki-symkey >= %{pki_core_rhel_version}
+%endif
 
 %description -n   pki-tps
 The Token Processing System (TPS) is an optional PKI subsystem that acts
@@ -621,7 +794,7 @@ TPS is designed to communicate with tokens that conform to
 Global Platform's Open Platform Specification.
 
 TPS communicates over SSL with various PKI backend subsystems (including
-the Certificate Authority (CA), the Data Recovery Manager (DRM), and the
+the Certificate Authority (CA), the Key Recovery Authority (KRA), and the
 Token Key Service (TKS)) to fulfill the user's requests.
 
 TPS also interacts with the token database, an LDAP server that stores
@@ -668,16 +841,6 @@ This package is a part of the PKI Core used by the Certificate System.
 %patch5 -p1
 %patch6 -p1
 %patch7 -p1
-%patch8 -p1
-%patch9 -p1
-%patch10 -p1
-%patch11 -p1
-%patch12 -p1
-%patch13 -p1
-%patch14 -p1
-%patch15 -p1
-%patch16 -p1
-%patch17 -p1
 
 %clean
 %{__rm} -rf %{buildroot}
@@ -688,14 +851,19 @@ cd build
 %cmake -DVERSION=%{version}-%{release} \
 	-DVAR_INSTALL_DIR:PATH=/var \
 	-DBUILD_PKI_CORE:BOOL=ON \
+	-DJAVA_HOME=%{java_home} \
 	-DJAVA_LIB_INSTALL_DIR=%{_jnidir} \
 	-DSYSTEMD_LIB_INSTALL_DIR=%{_unitdir} \
+%if %{version_phase}
+	-DAPPLICATION_VERSION_PHASE="%{version_phase}" \
+%endif
 %if ! %{with_tomcat7}
 	-DWITH_TOMCAT7:BOOL=OFF \
 %endif
 %if ! %{with_tomcat8}
 	-DWITH_TOMCAT8:BOOL=OFF \
 %endif
+	-DJAXRS_API_JAR=%{jaxrs_api_jar} \
 	-DRESTEASY_LIB=%{resteasy_lib} \
 %if ! %{with server}
 	-DWITH_SERVER:BOOL=OFF \
@@ -734,15 +902,108 @@ for subsystem in ca kra ocsp tks tps; do
     ln -s %{_javadir}/pki/pki-$subsystem.jar %{buildroot}%{_datadir}/pki/$subsystem/webapps/$subsystem/WEB-INF/lib
 done
 
+# Create compatibility symlink for DRMTool -> KRATool
+ln -s %{_bindir}/KRATool %{buildroot}%{_bindir}/DRMTool
+# Create compatibility symlink for DRMTool.cfg -> KRATool.cfg
+ln -s %{_datadir}/pki/java-tools/KRATool.cfg %{buildroot}%{_datadir}/pki/java-tools/DRMTool.cfg
+# Create compatibility symlink for DRMTool.1.gz -> KRATool.1.gz
+ln -s %{_mandir}/man1/KRATool.1.gz %{buildroot}%{_mandir}/man1/DRMTool.1.gz
+
+# Customize system upgrade scripts in /usr/share/pki/upgrade
+%if 0%{?rhel}
+/bin/rm -rf %{buildroot}%{_datadir}/pki/upgrade/10.3.4
+/bin/rm -rf %{buildroot}%{_datadir}/pki/upgrade/10.3.5
+%endif
+
+# Customize client library links in /usr/share/pki/lib
+%if 0%{?fedora} >= 24
+    rm -f %{buildroot}%{_datadir}/pki/lib/scannotation.jar
+    rm -f %{buildroot}%{_datadir}/pki/lib/resteasy-jaxrs-api.jar
+    rm -f %{buildroot}%{_datadir}/pki/lib/resteasy-jaxrs-jandex.jar
+    ln -sf %{jaxrs_api_jar} %{buildroot}%{_datadir}/pki/lib/jboss-jaxrs-2.0-api.jar
+    ln -sf /usr/share/java/jboss-logging/jboss-logging.jar %{buildroot}%{_datadir}/pki/lib/jboss-logging.jar
+    ln -sf /usr/share/java/jboss-annotations-1.2-api/jboss-annotations-api_1.2_spec.jar %{buildroot}%{_datadir}/pki/lib/jboss-annotations-api_1.2_spec.jar
+%else
+
+if [ -f /etc/debian_version ]; then
+    ln -sf /usr/share/java/httpclient.jar %{buildroot}%{_datadir}/pki/lib/httpclient.jar
+    ln -sf /usr/share/java/httpcore.jar %{buildroot}%{_datadir}/pki/lib/httpcore.jar
+    ln -sf /usr/share/java/jackson-core-asl.jar %{buildroot}%{_datadir}/pki/lib/jackson-core-asl.jar
+    ln -sf /usr/share/java/jackson-jaxrs.jar %{buildroot}%{_datadir}/pki/lib/jackson-jaxrs.jar
+    ln -sf /usr/share/java/jackson-mapper-asl.jar %{buildroot}%{_datadir}/pki/lib/jackson-mapper-asl.jar
+    ln -sf /usr/share/java/jackson-mrbean.jar %{buildroot}%{_datadir}/pki/lib/jackson-mrbean.jar
+    ln -sf /usr/share/java/jackson-smile.jar %{buildroot}%{_datadir}/pki/lib/jackson-smile.jar
+    ln -sf /usr/share/java/jackson-xc.jar %{buildroot}%{_datadir}/pki/lib/jackson-xc.jar
+    ln -sf /usr/share/java/jss4.jar %{buildroot}%{_datadir}/pki/lib/jss4.jar
+fi
+
+%endif
+
 %if %{with server}
+
+# Customize server upgrade scripts in /usr/share/pki/server/upgrade
+%if 0%{?rhel}
+mv %{buildroot}%{_datadir}/pki/server/upgrade/10.3.5/01-FixServerLibrary %{buildroot}%{_datadir}/pki/server/upgrade/10.3.3/02-FixServerLibrary
+mv %{buildroot}%{_datadir}/pki/server/upgrade/10.3.5/02-FixDeploymentDescriptor %{buildroot}%{_datadir}/pki/server/upgrade/10.3.3/03-FixDeploymentDescriptor
+/bin/rm -rf %{buildroot}%{_datadir}/pki/server/upgrade/10.3.4
+/bin/rm -rf %{buildroot}%{_datadir}/pki/server/upgrade/10.3.5
+%endif
+
+# Customize server library links in /usr/share/pki/server/common/lib
+%if 0%{?fedora} >= 24
+    rm -f %{buildroot}%{_datadir}/pki/server/common/lib/scannotation.jar
+    rm -f %{buildroot}%{_datadir}/pki/server/common/lib/resteasy-jaxrs-api.jar
+    ln -sf %{jaxrs_api_jar} %{buildroot}%{_datadir}/pki/server/common/lib/jboss-jaxrs-2.0-api.jar
+    ln -sf /usr/share/java/jboss-logging/jboss-logging.jar %{buildroot}%{_datadir}/pki/server/common/lib/jboss-logging.jar
+    ln -sf /usr/share/java/jboss-annotations-1.2-api/jboss-annotations-api_1.2_spec.jar %{buildroot}%{_datadir}/pki/server/common/lib/jboss-annotations-api_1.2_spec.jar
+
+%else
+
+if [ -f /etc/debian_version ]; then
+    ln -sf /usr/share/java/commons-collections3.jar %{buildroot}%{_datadir}/pki/server/common/lib/commons-collections.jar
+    ln -sf /usr/share/java/httpclient.jar %{buildroot}%{_datadir}/pki/server/common/lib/httpclient.jar
+    ln -sf /usr/share/java/httpcore.jar %{buildroot}%{_datadir}/pki/server/common/lib/httpcore.jar
+    ln -sf /usr/share/java/jackson-core-asl.jar %{buildroot}%{_datadir}/pki/server/common/lib/jackson-core-asl.jar
+    ln -sf /usr/share/java/jackson-jaxrs.jar %{buildroot}%{_datadir}/pki/server/common/lib/jackson-jaxrs.jar
+    ln -sf /usr/share/java/jackson-mapper-asl.jar %{buildroot}%{_datadir}/pki/server/common/lib/jackson-mapper-asl.jar
+    ln -sf /usr/share/java/jackson-mrbean.jar %{buildroot}%{_datadir}/pki/server/common/lib/jackson-mrbean.jar
+    ln -sf /usr/share/java/jackson-smile.jar %{buildroot}%{_datadir}/pki/server/common/lib/jackson-smile.jar
+    ln -sf /usr/share/java/jackson-xc.jar %{buildroot}%{_datadir}/pki/server/common/lib/jackson-xc.jar
+    ln -sf /usr/share/java/jss4.jar %{buildroot}%{_datadir}/pki/server/common/lib/jss4.jar
+    ln -sf /usr/share/java/symkey.jar %{buildroot}%{_datadir}/pki/server/common/lib/symkey.jar
+    ln -sf /usr/share/java/xercesImpl.jar %{buildroot}%{_datadir}/pki/server/common/lib/xerces-j2.jar
+    ln -sf /usr/share/java/xml-apis.jar %{buildroot}%{_datadir}/pki/server/common/lib/xml-commons-apis.jar
+    ln -sf /usr/share/java/xml-resolver.jar %{buildroot}%{_datadir}/pki/server/common/lib/xml-commons-resolver.jar
+fi
+
+%endif
 
 %if ! 0%{?rhel}
 # Scanning the python code with pylint.
-sh ../pylint-build-scan.sh %{buildroot} `pwd`
+%{__python2} ../pylint-build-scan.py rpm --prefix %{buildroot}
 if [ $? -ne 0 ]; then
     echo "pylint failed. RC: $?"
     exit 1
 fi
+
+%{__python2} ../pylint-build-scan.py rpm --prefix %{buildroot} -- --py3k
+if [ $? -ne 0 ]; then
+    echo "pylint --py3k failed. RC: $?"
+    exit 1
+fi
+
+flake8 --config ../tox.ini %{buildroot}
+if [ $? -ne 0 ]; then
+    echo "flake8 for Python 2 failed. RC: $?"
+    exit 1
+fi
+
+python3-flake8 --config ../tox.ini %{buildroot}
+if [ $? -ne 0 ]; then
+    echo "flake8 for Python 3 failed. RC: $?"
+    exit 1
+fi
+
 %endif
 
 %{__rm} -rf %{buildroot}%{_datadir}/pki/server/lib
@@ -779,6 +1040,8 @@ if (test("/etc/sysconfig/pki/ca") or
 end
 %endif
 
+%if %{with server}
+
 %pre -n pki-server
 getent group %{pki_groupname} >/dev/null || groupadd -f -g %{pki_gid} -r %{pki_groupname}
 if ! getent passwd %{pki_username} >/dev/null ; then
@@ -790,6 +1053,8 @@ if ! getent passwd %{pki_username} >/dev/null ; then
 fi
 exit 0
 
+%endif # %{with server}
+
 %post -n pki-base
 
 if [ $1 -eq 1 ]
@@ -799,7 +1064,7 @@ then
 
 else
     # On RPM upgrade run system upgrade
-    echo "Upgrading system at `/bin/date`." >> /var/log/pki/pki-upgrade-%{version}.log 2>&1
+    echo "Upgrading PKI system configuration at `/bin/date`." >> /var/log/pki/pki-upgrade-%{version}.log 2>&1
     /sbin/pki-upgrade --silent >> /var/log/pki/pki-upgrade-%{version}.log 2>&1
     echo >> /var/log/pki/pki-upgrade-%{version}.log 2>&1
 fi
@@ -819,8 +1084,12 @@ fi
 ##        from EITHER 'sysVinit' OR previous 'systemd' processes to the new
 ##        PKI deployment process
 
-echo "Upgrading server at `/bin/date`." >> /var/log/pki/pki-server-upgrade-%{version}.log 2>&1
+echo "Upgrading PKI server configuration at `/bin/date`." >> /var/log/pki/pki-server-upgrade-%{version}.log 2>&1
 /sbin/pki-server-upgrade --silent >> /var/log/pki/pki-server-upgrade-%{version}.log 2>&1
+echo >> /var/log/pki/pki-server-upgrade-%{version}.log 2>&1
+
+# Migrate Tomcat configuration
+/sbin/pki-server migrate >> /var/log/pki/pki-server-upgrade-%{version}.log 2>&1
 echo >> /var/log/pki/pki-server-upgrade-%{version}.log 2>&1
 
 systemctl daemon-reload
@@ -839,16 +1108,20 @@ systemctl daemon-reload
 %endif # %{with server}
 
 
+%if 0%{?package_fedora_packages} || 0%{?package_rhel_packages}
 %files -n pki-symkey
 %defattr(-,root,root,-)
 %doc base/symkey/LICENSE
 %{_jnidir}/symkey.jar
 %{_libdir}/symkey/
+%endif
 
 
+%if 0%{?package_fedora_packages} || 0%{?package_rhel_packages}
 %files -n pki-base
 %defattr(-,root,root,-)
 %doc base/common/LICENSE
+%doc base/common/LICENSE.LESSER
 %doc %{_datadir}/doc/pki-base/html
 %dir %{_datadir}/pki
 %{_datadir}/pki/VERSION
@@ -857,20 +1130,35 @@ systemctl daemon-reload
 %{_datadir}/pki/key/templates
 %dir %{_sysconfdir}/pki
 %config(noreplace) %{_sysconfdir}/pki/pki.conf
-%dir %{_javadir}/pki
-%{_javadir}/pki/pki-cmsutil.jar
-%{_javadir}/pki/pki-nsutil.jar
-%{_javadir}/pki/pki-certsrv.jar
-%dir %{python_sitelib}/pki
-%{python_sitelib}/pki/*.py
-%{python_sitelib}/pki/*.pyc
-%{python_sitelib}/pki/*.pyo
-%{python_sitelib}/pki/cli/
+%exclude %{python2_sitelib}/pki/server
+%{python2_sitelib}/pki
 %dir %{_localstatedir}/log/pki
 %{_sbindir}/pki-upgrade
 %{_mandir}/man8/pki-upgrade.8.gz
 %{_mandir}/man1/pki-python-client.1.gz
+%endif
 
+%if 0%{?package_fedora_packages} || 0%{?package_rhel_packages}
+%files -n pki-base-java
+%{_datadir}/pki/lib/
+%dir %{_javadir}/pki
+%{_javadir}/pki/pki-cmsutil.jar
+%{_javadir}/pki/pki-nsutil.jar
+%{_javadir}/pki/pki-certsrv.jar
+%endif
+
+%if 0%{?package_fedora_packages} || 0%{?package_rhel_packages}
+%if %{with_python3}
+%files -n pki-base-python3
+%defattr(-,root,root,-)
+%doc base/common/LICENSE
+%doc base/common/LICENSE.LESSER
+%exclude %{python3_sitelib}/pki/server
+%{python3_sitelib}/pki
+%endif # with_python3
+%endif
+
+%if 0%{?package_fedora_packages} || 0%{?package_rhel_packages}
 %files -n pki-tools
 %defattr(-,root,root,-)
 %doc base/native-tools/LICENSE base/native-tools/doc/README
@@ -895,6 +1183,7 @@ systemctl daemon-reload
 %{_bindir}/GenIssuerAltNameExt
 %{_bindir}/GenSubjectAltNameExt
 %{_bindir}/HttpClient
+%{_bindir}/KRATool
 %{_bindir}/OCSPClient
 %{_bindir}/PKCS10Client
 %{_bindir}/PKCS12Export
@@ -903,20 +1192,33 @@ systemctl daemon-reload
 %{_bindir}/TokenInfo
 %{_javadir}/pki/pki-tools.jar
 %{_datadir}/pki/java-tools/
+%{_mandir}/man1/AtoB.1.gz
+%{_mandir}/man1/AuditVerify.1.gz
+%{_mandir}/man1/BtoA.1.gz
+%{_mandir}/man1/CMCEnroll.1.gz
+%{_mandir}/man1/DRMTool.1.gz
+%{_mandir}/man1/KRATool.1.gz
+%{_mandir}/man1/PrettyPrintCert.1.gz
+%{_mandir}/man1/PrettyPrintCrl.1.gz
 %{_mandir}/man1/pki.1.gz
+%{_mandir}/man1/pki-audit.1.gz
+%{_mandir}/man1/pki-ca-kraconnector.1.gz
+%{_mandir}/man1/pki-ca-profile.1.gz
 %{_mandir}/man1/pki-cert.1.gz
 %{_mandir}/man1/pki-client.1.gz
 %{_mandir}/man1/pki-group.1.gz
 %{_mandir}/man1/pki-group-member.1.gz
 %{_mandir}/man1/pki-key.1.gz
 %{_mandir}/man1/pki-securitydomain.1.gz
+%{_mandir}/man1/pki-tps-profile.1.gz
 %{_mandir}/man1/pki-user.1.gz
 %{_mandir}/man1/pki-user-cert.1.gz
-%{_mandir}/man1/pki-ca-profile.1.gz
-
+%{_mandir}/man1/pki-user-membership.1.gz
+%endif
 
 %if %{with server}
 
+%if 0%{?package_fedora_packages} || 0%{?package_rhel_packages}
 %files -n pki-server
 %defattr(-,root,root,-)
 %doc base/common/THIRD_PARTY_LICENSES
@@ -928,35 +1230,40 @@ systemctl daemon-reload
 %{_sbindir}/pki-server
 %{_sbindir}/pki-server-nuxwdog
 %{_sbindir}/pki-server-upgrade
-#%{_bindir}/pki-setup-proxy
-%{python_sitelib}/pki/server/
+%{python2_sitelib}/pki/server/
 %dir %{_datadir}/pki/deployment
 %{_datadir}/pki/deployment/config/
 %dir %{_datadir}/pki/scripts
 %{_datadir}/pki/scripts/operations
-%{_datadir}/pki/scripts/pkicommon.pm
 %{_bindir}/pkidaemon
 %dir %{_sysconfdir}/systemd/system/pki-tomcatd.target.wants
-%{_unitdir}/pki-tomcatd@.service
-%{_unitdir}/pki-tomcatd.target
+%attr(644,-,-) %{_unitdir}/pki-tomcatd@.service
+%attr(644,-,-) %{_unitdir}/pki-tomcatd.target
 %dir %{_sysconfdir}/systemd/system/pki-tomcatd-nuxwdog.target.wants
-%{_unitdir}/pki-tomcatd-nuxwdog@.service
-%{_unitdir}/pki-tomcatd-nuxwdog.target
+%attr(644,-,-) %{_unitdir}/pki-tomcatd-nuxwdog@.service
+%attr(644,-,-) %{_unitdir}/pki-tomcatd-nuxwdog.target
 %{_javadir}/pki/pki-cms.jar
 %{_javadir}/pki/pki-cmsbundle.jar
 %{_javadir}/pki/pki-cmscore.jar
 %{_javadir}/pki/pki-tomcat.jar
 %dir %{_sharedstatedir}/pki
-%{_bindir}/pki-setup-proxy
+%{_mandir}/man1/pkidaemon.1.gz
 %{_mandir}/man5/pki_default.cfg.5.gz
 %{_mandir}/man8/pki-server-upgrade.8.gz
 %{_mandir}/man8/pkidestroy.8.gz
 %{_mandir}/man8/pkispawn.8.gz
+%{_mandir}/man8/pki-server.8.gz
+%{_mandir}/man8/pki-server-instance.8.gz
+%{_mandir}/man8/pki-server-subsystem.8.gz
+%{_mandir}/man8/pki-server-nuxwdog.8.gz
+%{_mandir}/man8/pki-server-migrate.8.gz
 
 %{_datadir}/pki/setup/
 %{_datadir}/pki/server/
+%endif
 
 
+%if 0%{?package_fedora_packages} || 0%{?package_rhel_packages}
 %files -n pki-ca
 %defattr(-,root,root,-)
 %doc base/ca/LICENSE
@@ -968,7 +1275,9 @@ systemctl daemon-reload
 %{_datadir}/pki/ca/profiles/ca/
 %{_datadir}/pki/ca/setup/
 %{_datadir}/pki/ca/webapps/
+%endif
 
+%if 0%{?package_fedora_packages} || 0%{?package_rhel_packages}
 %files -n pki-kra
 %defattr(-,root,root,-)
 %doc base/kra/LICENSE
@@ -977,7 +1286,9 @@ systemctl daemon-reload
 %{_datadir}/pki/kra/conf/
 %{_datadir}/pki/kra/setup/
 %{_datadir}/pki/kra/webapps/
+%endif
 
+%if 0%{?package_fedora_packages} || 0%{?package_rhcs_packages}
 %files -n pki-ocsp
 %defattr(-,root,root,-)
 %doc base/ocsp/LICENSE
@@ -986,7 +1297,9 @@ systemctl daemon-reload
 %{_datadir}/pki/ocsp/conf/
 %{_datadir}/pki/ocsp/setup/
 %{_datadir}/pki/ocsp/webapps/
+%endif
 
+%if 0%{?package_fedora_packages} || 0%{?package_rhcs_packages}
 %files -n pki-tks
 %defattr(-,root,root,-)
 %doc base/tks/LICENSE
@@ -995,7 +1308,9 @@ systemctl daemon-reload
 %{_datadir}/pki/tks/conf/
 %{_datadir}/pki/tks/setup/
 %{_datadir}/pki/tks/webapps/
+%endif
 
+%if 0%{?package_fedora_packages} || 0%{?package_rhcs_packages}
 %files -n pki-tps
 %defattr(-,root,root,-)
 %doc base/tps/LICENSE
@@ -1007,106 +1322,259 @@ systemctl daemon-reload
 %{_datadir}/pki/tps/webapps/
 %{_mandir}/man5/pki-tps-connector.5.gz
 %{_mandir}/man5/pki-tps-profile.5.gz
+%{_mandir}/man1/tpsclient.1.gz
 # files for native 'tpsclient'
 # REMINDER:  Remove this comment once 'tpsclient' is rewritten as a Java app
 %{_bindir}/tpsclient
 %{_libdir}/tps/libtps.so
 %{_libdir}/tps/libtokendb.so
+%endif
 
+%if 0%{?package_fedora_packages} || 0%{?package_rhel_packages}
 %if %{with javadoc}
 %files -n pki-javadoc
 %defattr(-,root,root,-)
 %{_javadocdir}/pki-%{version}/
 %endif
+%endif
 
 %endif # %{with server}
 
 %changelog
-* Thu Apr 21 2016 Dogtag Team <pki-devel@redhat.com> 10.2.5-10
-- Bugzilla Bug #1318302 - pkispawn ignores 3rd-party CA certs in
-  pki_clone_pkcs12_path (python hash fix)
+* Fri Sep  9 2016 Dogtag Team <pki-devel@redhat.com> 10.3.3-10
+- Revert Patch:  PKI TRAC Ticket #2449 - Unable to create system certificates
+  in different tokens (edewata)
+- Removes from Errata:  rhbz #1372041 - Unable to create system certificates
+  in different tokens
 
-* Fri Mar 18 2016 Dogtag Team <pki-devel@redhat.com> 10.2.5-9
-- Bugzilla Bug #1318302 - pkispawn ignores 3rd-party CA certs in
-  pki_clone_pkcs12_path
-- Bugzilla Bug #1320580 - IPA replica installation fails if password
-  has %% character in it.
+* Tue Sep  6 2016 Dogtag Team <pki-devel@redhat.com> 10.3.3-9
+- PKI TRAC Ticket #1638 - Lightweight CAs: revoke certificate on CA deletion
+  (ftweedal)
+- PKI TRAC Ticket #2436 - Dogtag 10.3.6: Miscellaneous Enhancements
+  (edewata)
+- PKI TRAC Ticket #2443 - Prevent deletion of host CA's keys if LWCA entry
+  deleted (ftweedal)
+- PKI TRAC Ticket #2444 - Authority entry without entryUSN is skipped even if
+  USN plugin enabled (ftweedal)
+- PKI TRAC Ticket #2446 - pkispawn: make subject_dn defaults unique per
+  instance name (for shared HSM) (cfu)
+- PKI TRAC Ticket #2447 - CertRequestInfo has incorrect URLs (vakwetu)
+- PKI TRAC Ticket #2449 - Unable to create system certificates in different
+  tokens (edewata)
 
-* Fri Mar 18 2016 Dogtag Team <pki-devel@redhat.com> 10.2.5-8
-- PKI TRAC Ticket #1699 - CA PKCS7 display does not seem to be properly
-  formatted
+* Mon Aug 29 2016 Dogtag Team <pki-devel@redhat.com> 10.3.3-8
+- PKI TRAC Ticket #1578 - Authentication Instance Id PinDirEnrollment with authType value as SslclientAuth is not working (jmagne)
+- PKI TRAC TIcket #2414 - pki pkcs12-cert-del shows a successfully deleted message when a wrong nickname is provided (gkapoor)
+- PKI TRAC Ticket #2423 - pki_ca_signing_token when not specified does not fallback to pki_token_name value (edewata)
+- PKI TRAC Ticket #2436 - Dogtag 10.3.6: Miscellaneous Enhancements (akasurde) - ticket remains open
+- PKI TRAC Ticket #2439 - Outdated deployment descriptors in upgraded server(edewata)
 
-* Thu Feb 18 2016 Dogtag Team <pki-devel@redhat.com> 10.2.5-7
-- Bugzilla Bug #1289323 -  [RFE] Provide the user the ability to import their
-  own CA certificate with private key [edewata]
-- Bugzilla Bug #1277691 - ipa-cacert-manage renew failed with validity
-  out of range [edewata]
-- PKI TRAC Ticket #2040 - Determine supported javadoc options [mharmsen]
+* Tue Aug 23 2016 Dogtag Team <pki-devel@redhat.com> 10.3.3-7
+- PKI TRAC Ticket #690 - [MAN] pki-tools man pages (mharmsen)
+  - CMCEnroll
+- PKI TRAC Ticket #833 - pki user-mod fullName="" gives an error message
+  "PKIException: LDAP error (21): error result" (edewata)
+- PKI TRAC Ticket #2431 - Errors noticed during ipa server upgrade.
+  (cheimes, edewata, mharmsen)
+- PKI TRAC Ticket #2432 - Kra-selftest behavior is not as expected (edewata)
+- PKI TRAC Ticket #2436 - Dogtag 10.3.6: Miscellaneous Enhancements
+  (edewata, mharmsen)
+- PKI TRAC Ticket #2437 - TPS UI: while adding certs for users from TPSUI pem
+  format with/without header works while pkcs7 with header is not allowed
+  (edewata)
+- PKI TRAC Ticket #2440 - Optional CA signing CSR for migration (edewata)
 
-* Mon Sep 21 2015 Dogtag Team <pki-devel@redhat.com> 10.2.5-6
-- Bugzilla Bug #1258630 - Upgraded CA lacks ca.sslserver.certreq
-  in CS.cfg [edewata]
-- Bugzilla Bug #1258634 - CA fails to authenticate to KRA for
-  archival [edewata]
+* Mon Aug 15 2016 Dogtag Team <pki-devel@redhat.com> 10.3.3-6
+- Bugzilla Bug #1366465 - Errata TPS upgrade test fails
 
-* Wed Aug 12 2015 Dogtag Team <pki-devel@redhat.com> 10.2.5-5
-- Bugzilla Bug #1253045 - handle_exceptions() raises JSONDecodeError [cheimes]
-  'pki-core-handle-JSON-decode-error.patch'
--    modified for RHEL 7.2 by removing changes to '.gitignore',
-     'tests/python/test_pki.py', and 'tox.ini' [mharmsen]
-- Bugzilla Bug #1253047 - issues in cloning from dogtag 9 to 10 [alee]
-  'pki-core-fix-exception-when-talking-to-Dogtag-9-systems.patch'
+* Mon Aug  8 2016 Dogtag Team <pki-devel@redhat.com> 10.3.3-5
+- PKI TRAC Ticket #978  - TPS connector man page: add revocation routing
+  info (cfu)
+- PKI TRAC Ticket #1285 - [MAN] Apply 'generateCRMFRequest() removed from
+  Firefox' workarounds to appropriate 'pki' man page (jmagne)
+- PKI TRAC Ticket #2246 - [MAN] Man Page: AuditVerify (cfu)
+- PKI TRAC Ticket #2381 - Throws exception while providing invalid module.
+  (edewata)
+- PKI TRAC Ticket #2383 - CLI :: pki client-cert-request --extractable
+  should accept only boolean value (edewata)
+- PKI TRAC Ticket #2389 - Installation: subsystem certs could have notAfter
+  beyond CA signing cert in case of external or existing CA (cfu)
+- PKI TRAC Ticket #2399 - Dogtag 10.3.5: Miscellaneous Enhancements
+  (akasurde, alee, cheimes, edewata, jmagne, mharmsen)
+- PKI TRAC Ticket #2401 - pkispawn calls dnsdomainname even if it does not
+  rpm-require hostname (mharmsen)
+- PKI TRAC Ticket #2402 - Conflict in file ownership in pki-base and
+  pki-server (cheimes)
+- PKI TRAC Ticket #2403 - Deployment problem with RESTEasy 3.0.17 (edewata)
+- PKI TRAC Ticket #2406 - Make starting CRL Number configurable (jmagne)
+- PKI TRAC Ticket #2412 - pki client-cert-import --trust option does not
+  apply the specified trust bits (alee)
+- PKI TRAC Ticket #2418 - [TPS] Some template substitution didn't happen
+  during installation (alee)
+- PKI TRAC Ticket #2420 - CA subsystem OSCP responder fails when LWCAs are
+  not used (ftweedal)
+- PKI TRAC Ticket #2421 - Incorrect SELinux contexts
+  Installation/Configuration (edewata)
+- PKI TRAC Ticket #2424 - ipa-ca-install fails on replica when IPA server
+  is converted from CA-less to CA-full (edewata)
+- PKI TRAC Ticket #2428 - broken request links for CA's system certs in
+  agent request viewing (cfu)
+- PKI TRAC Ticket #2430 - CA Agent certificate list is not sorted by serial
+  number in migration case (jmagne)
+- PKI TRAC Ticket #2431 - Errors noticed during ipa server upgrade.
+  (mharmsen)
+- PKI TRAC Ticket #2433 - Lightweight CA GET <id>/chain returns bogus PEM
+  data (ftweedal)
 
-* Wed Jul 15 2015 Dogtag Team <pki-devel@redhat.com> 10.2.5-4
-- Bugzilla Bug #1143067 - The pkiuser user/group should be created in
-  rpm %%pre, and ideally with fixed uid/gid [cheimes]
+* Tue Jul  5 2016 Dogtag Team <pki-devel@redhat.com> 10.3.3-3
+- PKI TRAC Ticket #691  - [MAN] pki-server man pages (mharmsen)
+- PKI TRAC Ticket #1114 - [MAN] Generting Symmetric key fails with
+  key-generate when --usages verify is passed (jmagne)
+- PKI TRAC Ticket #1306 - [RFE] Add granularity to token termination in TPS
+  (cfu)
+- PKI TRAC Ticket #1308 - [RFE] Provide ability to perform off-card key
+  generation for non-encryption token keys (cfu)
+- PKI TRAC Ticket #1405 - [MAN] Add additional HSM details to
+  'pki_default.cfg' & 'pkispawn' man pages (mharmsen)
+- PKI TRAC Ticket #1607 - [MAN] man pkispawn has inadequate description for
+  shared vs non shared tomcat instance installation (mharmsen)
+- PKI TRAC Ticket #1664 - [BUG] Add ability to disallow TPS to enroll a single
+  user on multiple tokens. (jmagne)
+- PKI TRAC Ticket #1711 - CLI :: pki-server ca-cert-request-find throws
+  IOError (edewata, ftweedal)
+- PKI TRAC Ticket #2285 - freeipa fails to start correctly after pki-core
+  update on upgraded system (ftweedal)
+- PKI TRAC Ticket #2311 - When pki_token_name=Internal, consider normalizing
+  it to "internal" (mharmsen)
+- PKI TRAC Ticket #2349 - Separated TPS does not automatically receive shared
+  secret from remote TKS (jmagne)
+- PKI TRAC Ticket #2364 - CLI :: pki-server ca-cert-request-show throws
+  attribute error (ftweedal)
+- PKI TRAC Ticket #2368 - pki-server subsystem subcommands throws error with
+  --help option (edewata)
+- PKI TRAC Ticket #2374 - KRA cloning overwrites CA signing certificate trust
+  flags (edewata)
+- PKI TRAC Ticket #2380 - Pki-server instance commands throws exception while
+  specifying invalid parameters. (edewata)
+- PKI TRAC Ticket #2384 - CA installation with HSM prompts for HSM password
+  during silent installation (edewata)
+- PKI TRAC Ticket #2385 - Upgraded CA lacks ca.sslserver.certreq in CS.cfg
+  (ftweedal)
+- PKI TRAC Ticket #2387 - Add config for default OCSP URI if none given
+  (ftweedal)
+- PKI TRAC Ticket #2388 - CA creation responds 500 if certificate issuance
+  fails (ftweedal)
+- PKI TRAC Ticket #2389 - Installation: subsystem certs could have notAfter
+  beyond CA signing cert in case of external or existing CA (cfu)
+- PKI TRAC Ticket #2390 - Dogtag 10.3.4: Miscellaneous Enhancements
+  (akasurde, edewata)
 
-* Mon Jul  6 2015 Dogtag Team <pki-devel@redhat.com> 10.2.5-3
-- Dogtag 10.2.5-3 patch for RHEL 7.2 Re-base
--   git format-patch cc97f8628b23f8ea75308bb97a31307cb4f162b9^..
-    ac5447a8e0bac5112882be700a17a9274e322adc --stdout > pki-core-rhel-7-2.patch
--   remove e5c4e87ac5ce881efa160352ce87ad81026f3446 (QE test)
-- Contents of 'pki-core-rhel-7-2.patch':
--   PKI TRAC Ticket #1249 -	Misleading self test log message [edewata]
--   PKI TRAC Ticket #1444 - pkispawn: installation aborts when HSM contains
-    empty slots [edewata]
--   PKI TRAC Ticket #995 - Provide more info on how to use --input with pki
-    cert-find in the man page [edewata]
--   PKI TRAC Ticket #1122 - Need to describe paging options in 'pki' man page
-    [edewata]
--   Cleaned up SystemConfigService.validateRequest() [edewata]
--   Cleaned up SystemConfigService.configureClone() [edewata]
--   PKI TRAC Ticket #1438 - pkispawn: SSL_ForceHandshake issue for non-CA on
-    HSM on both shared and nonshared tomcat instances [cfu]
--   PKI TRAC Ticket #1442 - Ability to toggle profile usablity in Web vs CLI
-    tools [jmagne]
--   PKI TRAC Ticket #1441 - Lack of Interactive Installation Support
-   (Cloning, Subordinates, Externals, HSMs, ECC) [mharmsen]
--   PKI TRAC Ticket #1446 - Unable to select ECC Curves from EE [jmagne]
--   Fixed pki help CLI [edewata]
--   Fixed NPE in key-archive CLI [edewata]
--   PKI TRAC Ticket #891 - Missing fail-over code in HttpConnection [edewata]
--   PKI TRAC Ticket #1447 - pkispawn: findCertByNickname fails to find cert in
-    creating shared tomcat subsystems on HSM [cfu]
--   PKI TRAC Ticket #1425 - pkispawn CA with HSM - if the config file has
-    pki_client related params the dir is not created and the admin cert p12
-    file is stored nowhere [mharmsen]
--   PKI TRAC Ticket #1358 - Retrying failed OCSP clone results duplicate
-    replecation id and a failure [jmagne]
--   PKI TRAC Ticket #1462 - profile update in raw format accepts bad config
-    [ftweedal]
--   PKI TRAC Ticket #1449 - pki cert-find could be time consuming: add VLV
-    index for new installations [edewata]
+* Thu Jun 30 2016 Dogtag Team <pki-devel@redhat.com> 10.3.3-2
+- PKI TRAC Ticket #2373 - Fedora 25: RestEasy 3.0.6 ==> 3.0.17 breaks
+  pki-core (ftweedal)
 
-* Sat Jun 20 2015 Dogtag Team <pki-devel@redhat.com> 10.2.5-2
+* Mon Jun 20 2016 Dogtag Team <pki-devel@redhat.com> 10.3.3-1
+- Updated release number to 10.3.3-1
+
+* Tue Jun  7 2016 Dogtag Team <pki-devel@redhat.com> 10.3.3-0.1
+- Updated version number to 10.3.3-0.1
+
+* Tue Jun  7 2016 Dogtag Team <pki-devel@redhat.com> 10.3.2-5
+- Provided cleaner runtime dependency separation
+
+* Tue Jun  7 2016 Dogtag Team <pki-devel@redhat.com> 10.3.2-4
+- Updated tomcatjss version dependencies
+
+* Tue Jun  7 2016 Dogtag Team <pki-devel@redhat.com> 10.3.2-3
+- Updated 'java', 'java-headless', and 'java-devel' dependencies to 1:1.8.0.
+
+* Tue Jun  7 2016 Dogtag Team <pki-devel@redhat.com> 10.3.2-2
+- Updated tomcat version dependencies
+
+* Tue Jun  7 2016 Dogtag Team <pki-devel@redhat.com> 10.3.2-1
+- Updated version number to 10.3.2-1
+
+* Wed May 18 2016 Dogtag Team <pki-devel@redhat.com> 10.3.2-0.1
+- Updated version number to 10.3.2-0.1
+
+* Tue May 17 2016 Dogtag Team <pki-devel@redhat.com> 10.3.1-1
+- Updated version number to 10.3.1-1 (to allow upgrade from 10.3.0.b1)
+
+* Mon May 16 2016 Dogtag Team <pki-devel@redhat.com> 10.3.0-1
+- Updated version number to 10.3.0-1
+
+* Mon Apr 18 2016 Dogtag Team <pki-devel@redhat.com> 10.3.0.b1-1
+- Build for F24 beta
+
+* Fri Apr 8 2016 Dogtag Team <pki-devel@redhat.com> 10.3.0.a2-2
+- PKI TRAC Ticket #2255 - PKCS #12 backup does not contain trust attributes.
+
+* Thu Apr 7 2016 Dogtag Team <pki-devel@redhat.com> 10.3.0.a2-1
+- Updated build for F24 alpha
+
+* Wed Mar 23 2016 Dogtag Team <pki-devel@redhat.com> 10.3.0.a1-2
+- PKI TRAC Ticket #1625 - Allow multiple ACLs of same name
+  (union of rules) [ftweedal]
+- PKI TRAC Ticket #2237 - Add CRL dist points extension to OIDMap
+  unconditionally [edewata]
+- PKI TRAC Ticket #1803 - Removed unnecessary URL encoding for admin cert
+  request. [edewata]
+- PKI TRAC Ticket #1742 - Added support for cloning 3rd-party CA
+  certificates. [edewata]
+- PKI TRAC Ticket #1482 - Added TPS token filter dialog. [edewata]
+- PKI TRAC Ticket #1808 - Fixed illegal token state transition
+  via TEMP_LOST. [edewata]
+
+* Fri Mar  4 2016 Dogtag Team <pki-devel@redhat.com> 10.3.0.a1-1
+- Build for F24 alpha
+
+* Tue Mar 1 2016 Dogtag Team <pki-devel@redhat.com> 10.3.0-0.5
+- PKI Trac Ticket #1399 - Move java components out of pki-base
+
+* Thu Feb 11 2016 Dogtag Team <pki-devel@redhat.com> 10.3.0-0.4
+- PKI TRAC Ticket #1850 - Rename DRMTool --> KRATool
+
+* Thu Feb  4 2016 Dogtag Team <pki-devel@redhat.com> 10.3.0-0.3
+- PKI TRAC Ticket #1714 - mod_revocator and mod_nss dependency for tps
+  should be removed
+
+* Sat Oct  3 2015 Dogtag Team <pki-devel@redhat.com> 10.3.0-0.2
+- PKI TRAC Ticket #1623 - Runtime dependency on python-nss is missing
+
+* Sat Aug  8 2015 Dogtag Team <pki-devel@redhat.com> 10.3.0-0.1
+- Updated version number to 10.3.0-0.1
+
+* Fri Aug  7 2015 Dogtag Team <pki-devel@redhat.com> 10.2.7-0.3
+- Added dep on tomcat-servlet-3.1-api [Fedora 23 and later] or dep on
+  tomcat-servlet-3.0-api [Fedora 22 and later] to pki-tools
+- Updated dep on tomcatjss [Fedora 23 and later]
+
+* Fri Jul 24 2015 Tomas Radej <tradej@redhat.com> - 10.2.7-0.2
+- Updated dep on policycoreutils-python-utils [Fedora 23 and later]
+
+* Sat Jul 18 2015 Dogtag Team <pki-devel@redhat.com> 10.2.7-0.1
+- Updated version number to 10.2.7-0.1
+
+* Sat Jul 18 2015 Dogtag Team <pki-devel@redhat.com> 10.2.6-1
+- Update release number for release build
+
+* Fri Jul 17 2015 Dogtag Team <pki-devel@redhat.com> 10.2.6-0.3
+- Remove setup directory and remaining Perl dependencies
+
+* Sat Jun 20 2015 Dogtag Team <pki-devel@redhat.com> 10.2.6-0.2
 - Remove ExcludeArch directive
+
+* Fri Jun 19 2015 Dogtag Team <pki-devel@redhat.com> 10.2.6-0.1
+- Updated version number to 10.2.6-0.1
 
 * Fri Jun 19 2015 Dogtag Team <pki-devel@redhat.com> 10.2.5-1
 - Update release number for release build
 
-* Fri May 29 2015 Dogtag Team <pki-devel@redhat.com> 10.2.4-2
-- Fixed issues found during testing previous build
-- Update release number for release build
+* Wed Jun 17 2015 Dogtag Team <pki-devel@redhat.com> 10.2.5-0.2
+- Resolves rhbz #1230970 - Errata TPS tests for rpm verification failed
+
+* Tue May 26 2015 Dogtag Team <pki-devel@redhat.com> 10.2.5-0.1
+- Updated version number to 10.2.5-0.1
 
 * Tue May 26 2015 Dogtag Team <pki-devel@redhat.com> 10.2.4-1
 - Update release number for release build
@@ -1134,31 +1602,36 @@ systemctl daemon-reload
 * Tue Mar 17 2015 Dogtag Team <pki-devel@redhat.com> 10.2.2-1
 - Update release number for release build
 
-* Mon Jan 19 2015 Dogtag Team <pki-devel@redhat.com> 10.2.1-1
-- Change resteasy dependencies for F22+
-- Added CLIs to simplify generating user certificates
-- Added enhancements to KRA Python API
-- Added a man page for pki ca-profile commands.
-- Added python api docs
-- Update release number for release build
+* Thu Jan  8 2015 Dogtag Team <pki-devel@redhat.com> 10.2.2-0.1
+- Updated version number to 10.2.2-0.1
+- Moved web application deployment locations.
 - Updated Resteasy and Jackson dependencies.
+- Added missing python-lxml build dependency.
 
-* Tue Dec 16 2014 Matthew Harmsen <mharmsen@redhat.com> - 10.2.0-6
-- Bugzilla Bug #1160435 - Remove obsolete packages from CS 9.0
+* Thu Jan  8 2015 Dogtag Team <pki-devel@redhat.com> 10.2.1-1
+- Update release number for release build
+
+* Tue Dec 16 2014 Matthew Harmsen <mharmsen@redhat.com> - 10.2.1-0.4
 - PKI TRAC Ticket #1187 - mod_perl should be removed from requirements for 10.2
 - PKI TRAC Ticket #1205 - Outdated selinux-policy dependency.
 - Removed perl(XML::LibXML), perl-Crypt-SSLeay, and perl-Mozilla-LDAP runtime
   dependencies
 
-* Tue Dec  2 2014 Matthew Harmsen <mharmsen@redhat.com> - 10.2.0-5
-- Bugzilla Bug #1165351 - Errata TPS test fails due to dependent packages not
-  found (mharmsen)
-- PKI Trac Ticket #1211 - New release overwrites old source tarball (mharmsen)
-- Bugzilla Bug #1151147 - issuerDN encoding correction (cfu)
+* Fri Dec 12 2014 Ade Lee <alee@redhat.com> 10.2.1-0.3
+- Change resteasy dependencies for F22+
 
-* Mon Nov 24 2014 Christina Fu <cfu@redhat.com> 10.2.0-4
-- Ticket 1198 Bugzilla 1158410 add TLS range support to server.xml by default and upgrade
-- up the release number to 4
+* Mon Nov 24 2014 Christina Fu <cfu@redhat.com> 10.2.1-0.2
+- Ticket 1198 Bugzilla 1158410 add TLS range support to server.xml by
+  default and upgrade (cfu)
+- PKI Trac Ticket #1211 - New release overwrites old source tarball (mharmsen)
+- up the release number to 0.2
+
+* Fri Oct 24 2014 Dogtag Team <pki-devel@redhat.com> 10.2.1-0.1
+- Updated version number to 10.2.1-0.1.
+- Added CLIs to simplify generating user certificates
+- Added enhancements to KRA Python API
+- Added a man page for pki ca-profile commands.
+- Added python api docs
 
 * Wed Oct 1 2014 Ade Lee <alee@redhat.com> 10.2.0-3
 - Disable pylint dependency for RHEL builds
