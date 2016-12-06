@@ -65,7 +65,8 @@
 
 Name:             pki-core
 Version:          10.3.3
-Release:          10%{?dist}
+Release:          14.el7_3
+#Release:          14%{?dist}
 Summary:          Certificate System - PKI Core Components
 URL:              http://pki.fedoraproject.org/
 License:          GPLv2
@@ -221,6 +222,26 @@ Patch5:           pki-core-snapshot-2.patch
 Patch6:           pki-core-snapshot-3.patch
 ## pki-core-10.3.3-10
 Patch7:           pki-core-snapshot-4.patch
+## pki-core-10.3.3-11
+#Patch8:           pki-core-rhel-post-snapshot-1.patch
+## pki-core-10.3.3-12
+## RHEL 7.3.z Batch Update 1
+Patch9:           pki-core-two-step-external-CA-authorityID.patch
+Patch10:          pki-core-compare-serial-DNs-host-authz-check.patch
+Patch11:          pki-core-KRA-external-CA-partial-cert-chain.patch
+Patch12:          pki-core-problems-with-FIPS-mode.patch
+Patch13:          pki-core-eliminate-duplicate-classes-in-jars.patch
+Patch14:          pki-core-typo-in-UserPwdDirAuthentication.patch
+## RHCS 9.1.z Batch Update 1
+#Patch15:          pki-core-token-format-external-reg.patch
+#Patch16:          pki-core-encryption-cert-auto-recovery-damaged-token.patch
+#Patch17:          pki-core-pin-reset-policy.patch
+Patch18:          pki-core-tps-token-setupSecureChannel-fips-mode.patch
+## pki-core-10.3.3-13
+## RHCS 9.1.z Batch Update 1
+##Patch19:          pki-core-target-agent-approve-list.patch
+## RHEL 7.3.z Batch Update 1
+Patch20:          pki-core-KRA-key-recovery-via-CLI-in-FIPS-mode.patch
 
 # Obtain version phase number (e. g. - used by "alpha", "beta", etc.)
 #
@@ -528,6 +549,7 @@ Requires:    nuxwdog-client-java >= 1.0.3
 
 Requires:         policycoreutils
 Requires:         openldap-clients
+Requires:         openssl
 Requires:         pki-base = %{version}-%{release}
 Requires:         pki-base-java = %{version}-%{release}
 Requires:         pki-tools = %{version}-%{release}
@@ -841,6 +863,19 @@ This package is a part of the PKI Core used by the Certificate System.
 %patch5 -p1
 %patch6 -p1
 %patch7 -p1
+#%patch8 -p1
+%patch9 -p1
+%patch10 -p1
+%patch11 -p1
+%patch12 -p1
+%patch13 -p1
+%patch14 -p1
+#%patch15 -p1
+#%patch16 -p1
+#%patch17 -p1
+%patch18 -p1
+##%patch19 -p1
+%patch20 -p1
 
 %clean
 %{__rm} -rf %{buildroot}
@@ -1341,9 +1376,78 @@ systemctl daemon-reload
 %endif # %{with server}
 
 %changelog
+* Tue Nov  8 2016 Dogtag Team <pki-devel@redhat.com> 10.3.3-14
+- Marked the following RHCS 9.1.z bug:
+  Bugzilla Bug #1382862 - TPS token enrollment fails to setupSecureChannel
+  when TPS and TKS security db is on fips mode. (jmagne)
+  as a duplicate of RHEL 7.3.z bug:
+  Bugzilla Bug #1389757 - Problems with FIPS mode (edewata)
+  and moved the patch from the RHCS 9.1.z bug to the RHEL 7.3.z bug.
+
+* Thu Nov  3 2016 Dogtag Team <pki-devel@redhat.com> 10.3.3-13
+- ## RHEL 7.3.z Batch Update 1
+- Bugzilla Bug #1389757 - Problems with FIPS mode (edewata)
+  (added KRA key recovery via CLI in FIPS mode)
+- ## RHCS 9.1.z Batch Update 1
+- Reverted patches associated with
+  Bugzilla Bug #1386257 - Changes to target.agent.approve.list parameter is
+  not reflected in the TPS Web UI (edewata)
+
+* Mon Oct 31 2016 Dogtag Team <pki-devel@redhat.com> 10.3.3-12
+- ## RHEL 7.3.z Batch Update 1
+- Bugzilla Bug #1390318 - CA EE: Submit caUserCert request without uid does
+  not show proper error message (alee)
+- Bugzilla Bug #1390319 - Failed to start pki-tomcatd Service
+  ("ipa-cacert-manage renew" failed?) (edewata)
+- Bugzilla Bug #1390320 - pkispawn fails as it is not able to find openssl as
+  a dependency package (mharmsen)
+- Bugzilla Bug #1390321 - two-step externally-signed CA installation fails due
+  to missing AuthorityID (ftweedal)
+- Bugzilla Bug #1390322 - Spurious host authority entries created (ftweedal)
+- Bugzilla Bug #1390324 - KRA installation failed against externally-signed CA
+  with partial certificate chain (edewata)
+- Bugzilla Bug #1389757 - Problems with FIPS mode (edewata)
+- Bugzilla Bug #1390311 - Fix packaging duplicates of classes in multiple jar
+  files (edewata)
+- Bugzilla Bug #1390325 - Typo in comment line of UserPwdDirAuthentication.java
+  (edewata)
+- ## RHCS 9.1.z Batch Update 1
+- Bugzilla Bug #1248553 - TPS Enrollment always goes to "ca1" (cfu)
+- Bugzilla Bug #1274096 -  [BUG] Add ability to disallow TPS to enroll a
+  single user on multiple tokens. (jmagne)
+- Bugzilla Bug #1379379 - Unable to read an encrypted email using renewed
+  tokens (jmagne)
+- Bugzilla Bug #1379749 - Automatic recovery of encryption cert is not working
+  when a token is physically damaged and a temporary token is issued (jmagne)
+- Bugzilla Bug #1381375 - Cert/Key recovery is successful when the cert serial
+  number and key id on the ldap user mismatches
+- Bugzilla Bug #1381635 - Token format with external reg fails when
+  op.format.externalRegAddToToken.revokeCert=true (cfu)
+- Bugzilla Bug #1382762 - PIN_RESET policy is not giving expected results when
+  set on a token (jmagne)
+- Bugzilla Bug #1382862 - TPS token enrollment fails to setupSecureChannel
+  when TPS and TKS security db is on fips mode. (jmagne)
+- Bugzilla Bug #1386257 - Changes to target.agent.approve.list parameter is
+  not reflected in the TPS Web UI (edewata)
+
+* Mon Oct 10 2016 Dogtag Team <pki-devel@redhat.com> 10.3.3-11
+- PKI TRAC Ticket #1527 - TPS Enrollment always goes to "ca1" (cfu)
+- PKI TRAC Ticket #1664 - [BUG] Add ability to disallow TPS to enroll a single
+  user on multiple tokens. (jmagne)
+- PKI TRAC Ticket #2478 - pkispawn fails as it is not able to find openssl as a
+  dependency package (mharmsen)
+- PKI TRAC Ticket #2483 - Unable to read an encrypted email using renewed
+  tokens (jmagne)
+- PKI TRAC Ticket #2496 - Cert/Key recovery is successful when the cert serial
+  number and key id on the ldap user mismatches (cfu)
+- PKI TRAC Ticket #2505 - Fix packaging duplicates of classes in multiple jar
+  files (edewata)
+
 * Fri Sep  9 2016 Dogtag Team <pki-devel@redhat.com> 10.3.3-10
 - Revert Patch:  PKI TRAC Ticket #2449 - Unable to create system certificates
   in different tokens (edewata)
+- Resolves:  rhbz #1374054 - ipa-replica-install fails setting up certificate
+- Restores:  rhbz #1319557 - pkispawn KRA instance is failing server
 - Removes from Errata:  rhbz #1372041 - Unable to create system certificates
   in different tokens
 
