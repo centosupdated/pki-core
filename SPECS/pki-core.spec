@@ -65,8 +65,8 @@
 
 Name:             pki-core
 Version:          10.3.3
-Release:          14.el7_3
-#Release:          14%{?dist}
+#Release:          16%{?dist}
+Release:          16.el7_3
 Summary:          Certificate System - PKI Core Components
 URL:              http://pki.fedoraproject.org/
 License:          GPLv2
@@ -208,23 +208,41 @@ Source0:          http://pki.fedoraproject.org/pki/sources/%{name}/%{version}/%{
 Source0:          http://pki.fedoraproject.org/pki/sources/%{name}/%{version}/%{release}/%{name}-%{version}%{?prerel}.tar.gz
 %endif
 
+#######################
 ## pki-core-10.3.3-2
+#######################
 Patch1:           pki-core-Fix-build-on-Fedora-25.patch
+#######################
 ## pki-core-10.3.3-3
+#######################
 Patch2:           pki-core-post-re-base.patch
+#######################
 ## pki-core-10.3.3-5
+#######################
 Patch3:           pki-core-beta.patch
+#######################
 ## pki-core-10.3.3-7
+#######################
 Patch4:           pki-core-snapshot-1.patch
+#######################
 ## pki-core-10.3.3-8
+#######################
 Patch5:           pki-core-snapshot-2.patch
+#######################
 ## pki-core-10.3.3-9
+#######################
 Patch6:           pki-core-snapshot-3.patch
+#######################
 ## pki-core-10.3.3-10
+#######################
 Patch7:           pki-core-snapshot-4.patch
+#######################
 ## pki-core-10.3.3-11
+#######################
 #Patch8:           pki-core-rhel-post-snapshot-1.patch
+#######################
 ## pki-core-10.3.3-12
+#######################
 ## RHEL 7.3.z Batch Update 1
 Patch9:           pki-core-two-step-external-CA-authorityID.patch
 Patch10:          pki-core-compare-serial-DNs-host-authz-check.patch
@@ -236,12 +254,36 @@ Patch14:          pki-core-typo-in-UserPwdDirAuthentication.patch
 #Patch15:          pki-core-token-format-external-reg.patch
 #Patch16:          pki-core-encryption-cert-auto-recovery-damaged-token.patch
 #Patch17:          pki-core-pin-reset-policy.patch
+## RHEL 7.3.z Batch Update 1
 Patch18:          pki-core-tps-token-setupSecureChannel-fips-mode.patch
+#######################
 ## pki-core-10.3.3-13
+#######################
 ## RHCS 9.1.z Batch Update 1
 ##Patch19:          pki-core-target-agent-approve-list.patch
 ## RHEL 7.3.z Batch Update 1
 Patch20:          pki-core-KRA-key-recovery-via-CLI-in-FIPS-mode.patch
+#######################
+## pki-core-10.3.3-15
+#######################
+## RHEL 7.3.z Batch Update 2
+Patch21:          pki-core-user-cert-add-authentication-failure.patch
+Patch22:          pki-core-ca-cert-request-submit-missing-authentication.patch
+Patch23:          pki-core-updated-account-info.patch
+Patch24:          pki-core-subordinate-CA-in-HSM-in-FIPS-mode.patch
+Patch25:          pki-core-pkispawn-ecc-key-size-change.patch
+Patch26:          pki-core-log-properties-and-man-pages.patch
+## RHCS 9.1.z Batch Update 2
+#Patch27:          pki-core-TPS-UI-target-agent-approve-list.patch
+#Patch28:          pki-core-TPS-tokendb-encryption-cert-automatic-recovery.patch
+#######################
+## pki-core-10.3.3-16
+#######################
+## RHCS 9.1.z Batch Update 2
+#Patch29:          pki-core-TPS-format-G-and-D-cards.patch
+#Patch30:          pki-core-RHCS-log-properties.patch
+## RHEL 7.3.z Batch Update 2
+Patch31:          pki-core-BASE-format-G-and-D-cards.patch
 
 # Obtain version phase number (e. g. - used by "alpha", "beta", etc.)
 #
@@ -876,6 +918,17 @@ This package is a part of the PKI Core used by the Certificate System.
 %patch18 -p1
 ##%patch19 -p1
 %patch20 -p1
+%patch21 -p1
+%patch22 -p1
+%patch23 -p1
+%patch24 -p1
+%patch25 -p1
+%patch26 -p1
+#%patch27 -p1
+#%patch28 -p1
+#%patch29 -p1
+#%patch30 -p1
+%patch31 -p1
 
 %clean
 %{__rm} -rf %{buildroot}
@@ -1169,8 +1222,9 @@ systemctl daemon-reload
 %{python2_sitelib}/pki
 %dir %{_localstatedir}/log/pki
 %{_sbindir}/pki-upgrade
-%{_mandir}/man8/pki-upgrade.8.gz
 %{_mandir}/man1/pki-python-client.1.gz
+%{_mandir}/man5/pki-logging.5.gz
+%{_mandir}/man8/pki-upgrade.8.gz
 %endif
 
 %if 0%{?package_fedora_packages} || 0%{?package_rhel_packages}
@@ -1244,6 +1298,9 @@ systemctl daemon-reload
 %{_mandir}/man1/pki-group.1.gz
 %{_mandir}/man1/pki-group-member.1.gz
 %{_mandir}/man1/pki-key.1.gz
+%{_mandir}/man1/pki-pkcs12-cert.1.gz
+%{_mandir}/man1/pki-pkcs12-key.1.gz
+%{_mandir}/man1/pki-pkcs12.1.gz
 %{_mandir}/man1/pki-securitydomain.1.gz
 %{_mandir}/man1/pki-tps-profile.1.gz
 %{_mandir}/man1/pki-user.1.gz
@@ -1284,6 +1341,7 @@ systemctl daemon-reload
 %dir %{_sharedstatedir}/pki
 %{_mandir}/man1/pkidaemon.1.gz
 %{_mandir}/man5/pki_default.cfg.5.gz
+%{_mandir}/man5/pki-server-logging.5.gz
 %{_mandir}/man8/pki-server-upgrade.8.gz
 %{_mandir}/man8/pkidestroy.8.gz
 %{_mandir}/man8/pkispawn.8.gz
@@ -1376,6 +1434,38 @@ systemctl daemon-reload
 %endif # %{with server}
 
 %changelog
+* Thu Dec 15 2016 Dogtag Team <pki-devel@redhat.com> 10.3.3-16
+- Separate original patches into RHEL and RHCS portions
+- ## RHEL 7.3.z Batch Update 2
+- Bugzilla Bug #1404176 - logging properties and man pages (edewata)
+- Bugzilla Bug #1405328 - TPS throws "err=6" when attempting to format and
+  enroll G&D Cards (jmagne)
+- ## RHCS 9.1.z Batch Update 2
+- Bugzilla Bug #1395479 - TPS throws "err=6" when attempting to format and
+  enroll G&D Cards (jmagne)
+- Bugzilla Bug #1404900 - RHCS logging properties (edewata)
+
+* Tue Dec 13 2016 Dogtag Team <pki-devel@redhat.com> 10.3.3-15
+- ## RHEL 7.3.z Batch Update 2
+- Bugzilla Bug #1404173 - user-cert-add --serial CLI request to secure port
+  with remote CA shows authentication failure (edewata)
+- Bugzilla Bug #1404175 -  pki ca-cert-request-submit fails presumably because
+  of missing authentication even if it should not require any (edewata)
+- Bugzilla Bug #1404178 - Changes to target.agent.approve.list parameter is
+  not reflected in the TPS Web UI [pki-base] (edewata)
+- Bugzilla Bug #1404172 - Unable to install subordinate CA with HSM in FIPS
+  mode (edewata)
+- Bugzilla Bug #1403689 - pkispawn does not change default ecc key size from
+  nistp256 when nistp384 is specified in spawn config (jmagne)
+- Bugzilla Bug #1404176 - logging properties and man pages (edewata)
+- ## RHCS 9.1.z Batch Update 2
+- Bugzilla Bug #1386257 - Changes to target.agent.approve.list parameter is
+  not reflected in the TPS Web UI [pki-tps] (edewata)
+- Bugzilla Bug #1391207 - Automatic recovery of encryption cert - CA and TPS
+  tokendb shows different certificate status (cfu)
+- Bugzilla Bug #1395479 -  TPS throws "err=6" when attempting to format and
+  enroll G&D Cards (jmagne)
+
 * Tue Nov  8 2016 Dogtag Team <pki-devel@redhat.com> 10.3.3-14
 - Marked the following RHCS 9.1.z bug:
   Bugzilla Bug #1382862 - TPS token enrollment fails to setupSecureChannel
