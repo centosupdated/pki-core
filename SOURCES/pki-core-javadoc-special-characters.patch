@@ -1,0 +1,26 @@
+commit ef0710a1b4f1e49aba7877eb90c8274a25240afd
+Author: Endi S. Dewata <edewata@redhat.com>
+Date:   Tue Jan 24 22:00:12 2017 +0100
+
+    Fixed Javadoc failure caused by HTML special characters.
+    
+    The CMSTemplate has been fixed to escape HTML special characters
+    in method documentation.
+    
+    Fixes: https://fedorahosted.org/pki/ticket/2579
+    (cherry picked from commit 8c6707f1117e56c68d147e0b37c018efa3c81fb2)
+    (cherry picked from commit 423c986c57a0baacf1dc8d817dc8b356b9cf0d06)
+
+diff --git a/base/server/cms/src/com/netscape/cms/servlet/common/CMSTemplate.java b/base/server/cms/src/com/netscape/cms/servlet/common/CMSTemplate.java
+index ba4e840..fe5a14b 100644
+--- a/base/server/cms/src/com/netscape/cms/servlet/common/CMSTemplate.java
++++ b/base/server/cms/src/com/netscape/cms/servlet/common/CMSTemplate.java
+@@ -343,7 +343,7 @@ public class CMSTemplate extends CMSFile {
+ 
+     /**
+      * Escape the contents of src string in preparation to be enclosed in
+-     * double quotes as a JavaScript String Literal within an <script>
++     * double quotes as a JavaScript String Literal within an &lt;script&gt;
+      * portion of an HTML document.
+      * stevep - performance improvements - about 4 times faster than before.
+      */

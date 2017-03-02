@@ -1,0 +1,25 @@
+commit 6b5c4705cee2ef4ab1ee150ac751f047a408e0cb
+Author: Endi S. Dewata <edewata@redhat.com>
+Date:   Tue Jan 24 21:42:58 2017 +0100
+
+    Fixed missing SLF4J in Javadoc classpath.
+    
+    The CMake script for Javadoc has been fixed to include the missing
+    SLF4J library in the class path.
+    
+    Fixes: https://fedorahosted.org/pki/ticket/2579
+    (cherry picked from commit 69cfd4328504ee78646bb34a551ef5d711ea3f18)
+    (cherry picked from commit eab6f76739e575f8d7a7fb9da7c1e6de3c8e3bfa)
+
+diff --git a/base/javadoc/CMakeLists.txt b/base/javadoc/CMakeLists.txt
+index 1341935..a71270c 100644
+--- a/base/javadoc/CMakeLists.txt
++++ b/base/javadoc/CMakeLists.txt
+@@ -88,6 +88,7 @@ javadoc(pki-javadoc
+         com.netscape.cmsutil
+         org.dogtagpki
+     CLASSPATH
++        ${SLF4J_API_JAR}
+         ${XALAN_JAR} ${XERCES_JAR}
+         ${APACHE_COMMONS_CLI_JAR} ${APACHE_COMMONS_LANG_JAR}
+         ${COMMONS_CODEC_JAR} ${COMMONS_HTTPCLIENT_JAR} ${COMMONS_IO_JAR}
