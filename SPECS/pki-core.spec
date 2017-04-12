@@ -65,8 +65,8 @@
 
 Name:             pki-core
 Version:          10.3.3
-#Release:          17%{?dist}
-Release:          17.el7_3
+#Release:          18%{?dist}
+Release:          18.el7_3
 Summary:          Certificate System - PKI Core Components
 URL:              http://pki.fedoraproject.org/
 License:          GPLv2
@@ -299,6 +299,11 @@ Patch39:          pki-core-slf4j-api.patch
 Patch40:          pki-core-javadoc-special-characters.patch
 ## RHCS 9.1 (async) Batch Update 3
 #Patch41:          pki-core-reset-cert-status-after-successful-unrevoke.patch
+#######################
+## pki-core-10.3.3-18
+#######################
+## RHEL 7.3.z Batch Update 4
+Patch42:          pki-core-add-profile-component-that-copies-CN-to-SAN.patch
 
 # Obtain version phase number (e. g. - used by "alpha", "beta", etc.)
 #
@@ -954,6 +959,7 @@ This package is a part of the PKI Core used by the Certificate System.
 %patch39 -p1
 %patch40 -p1
 #%patch41 -p1
+%patch42 -p1
 
 %clean
 %{__rm} -rf %{buildroot}
@@ -1459,6 +1465,11 @@ systemctl daemon-reload
 %endif # %{with server}
 
 %changelog
+* Mon Mar  6 2017 Dogtag Team <pki-devel@redhat.com> 10.3.3-18
+- ## RHEL 7.3.z Batch Update 4
+- Bugzilla Bug #1429492 - Add profile component that copies CN to SAN
+  (ftweedal)
+
 * Mon Jan 30 2017 Dogtag Team <pki-devel@redhat.com> 10.3.3-17
 - ## RHCS 9.1.z Batch Update 3
 - Bugzilla Bug #1391207 - Automatic recovery of encryption cert - CA and TPS
