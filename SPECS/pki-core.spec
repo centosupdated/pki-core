@@ -65,8 +65,8 @@
 
 Name:             pki-core
 Version:          10.3.3
-#Release:          18%{?dist}
-Release:          18.el7_3
+#Release:          19%{?dist}
+Release:          19.el7_3
 Summary:          Certificate System - PKI Core Components
 URL:              http://pki.fedoraproject.org/
 License:          GPLv2
@@ -304,6 +304,11 @@ Patch40:          pki-core-javadoc-special-characters.patch
 #######################
 ## RHEL 7.3.z Batch Update 4
 Patch42:          pki-core-add-profile-component-that-copies-CN-to-SAN.patch
+#######################
+## pki-core-10.3.3-19
+#######################
+## RHEL 7.3.z Batch Update 6
+Patch43:          pki-core-CA-certificate-profiles-startTime-param.patch
 
 # Obtain version phase number (e. g. - used by "alpha", "beta", etc.)
 #
@@ -960,6 +965,7 @@ This package is a part of the PKI Core used by the Certificate System.
 %patch40 -p1
 #%patch41 -p1
 %patch42 -p1
+%patch43 -p1
 
 %clean
 %{__rm} -rf %{buildroot}
@@ -1465,6 +1471,11 @@ systemctl daemon-reload
 %endif # %{with server}
 
 %changelog
+* Fri May 19 2017 Dogtag Team <pki-devel@redhat.com> 10.3.3-19
+- ## RHEL 7.3.z Batch Update 6
+- Bugzilla Bug #1447095 - RHCS 9.1 RC5 CA in the certificate profiles the
+  startTime parameter is not working as expected. (jmagne)
+
 * Mon Mar  6 2017 Dogtag Team <pki-devel@redhat.com> 10.3.3-18
 - ## RHEL 7.3.z Batch Update 4
 - Bugzilla Bug #1429492 - Add profile component that copies CN to SAN
