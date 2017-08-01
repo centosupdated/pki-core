@@ -66,7 +66,7 @@
 Name:             pki-core
 %if 0%{?rhel}
 Version:          10.4.1
-Release:          11%{?dist}
+Release:          10%{?dist}
 %else
 Version:          10.4.8
 Release:          1%{?dist}
@@ -275,10 +275,6 @@ Patch9:           pki-core-Fix-3DES-archival.patch
 Patch10:          pki-core-Fix-token-enrollment-and-recovery-ivs.patch
 Patch11:          pki-core-CMC-check-HTTPS-client-authentication-cert.patch
 Patch12:          pki-core-Fix-regression-in-pkcs12-key-bag-creation.patch
-#######################
-## pki-core-10.4.1-11
-#######################
-Patch13:          pki-core-cmc-plugin-default-change.patch
 
 
 
@@ -958,7 +954,6 @@ This package is a part of the PKI Core used by the Certificate System.
 %patch10 -p1
 %patch11 -p1
 %patch12 -p1
-%patch13 -p1
 
 %clean
 %{__rm} -rf %{buildroot}
@@ -1484,15 +1479,6 @@ fi
 %endif # %{with server}
 
 %changelog
-* Mon Jul 17 2017 Dogtag Team <pki-devel@redhat.com> 10.4.1-11
-- Resolves: rhbz #1469432
-- ##########################################################################
-- RHEL 7.4:
-- ##########################################################################
-- Bugzilla Bug #1469432 - CMC plugin default change
-- Resolves CVE-2017-7537
-- Fixes BZ #1470948
-
 * Mon Jun 19 2017 Dogtag Team <pki-devel@redhat.com> 10.4.1-10
 - ##########################################################################
 - RHEL 7.4:
