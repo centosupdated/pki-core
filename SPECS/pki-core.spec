@@ -66,7 +66,8 @@
 Name:             pki-core
 %if 0%{?rhel}
 Version:          10.4.1
-Release:          10%{?dist}
+#Release:          13%{?dist}
+Release:          13.el7_4
 %else
 Version:          10.4.8
 Release:          1%{?dist}
@@ -275,6 +276,24 @@ Patch9:           pki-core-Fix-3DES-archival.patch
 Patch10:          pki-core-Fix-token-enrollment-and-recovery-ivs.patch
 Patch11:          pki-core-CMC-check-HTTPS-client-authentication-cert.patch
 Patch12:          pki-core-Fix-regression-in-pkcs12-key-bag-creation.patch
+#######################
+## pki-core-10.4.1-11
+#######################
+Patch13:          pki-core-cmc-plugin-default-change.patch
+#######################
+## pki-core-10.4.1-12
+#######################
+Patch14:          pki-core-server-access-banner-validation.patch
+Patch15:          pki-core-pre-signed-CMC-renewal-UniqueKeyConstraint.patch
+Patch16:          pki-core-platform-dependent-python-import.patch
+Patch17:          pki-core-CMC-id-cmc-statusInfoV2.patch
+Patch18:          pki-core-subsystem-cert-update-CLI-cert-option.patch
+Patch19:          pki-core-HSM-key-changeover-SCP03-support.patch
+Patch20:          pki-core-system-cert-CMC-enroll-profile.patch
+#######################
+## pki-core-10.4.1-13
+#######################
+Patch21:          pki-core-server-access-banner-retrieval-validation.patch
 
 
 
@@ -954,6 +973,15 @@ This package is a part of the PKI Core used by the Certificate System.
 %patch10 -p1
 %patch11 -p1
 %patch12 -p1
+%patch13 -p1
+%patch14 -p1
+%patch15 -p1
+%patch16 -p1
+%patch17 -p1
+%patch18 -p1
+%patch19 -p1
+%patch20 -p1
+%patch21 -p1
 
 %clean
 %{__rm} -rf %{buildroot}
@@ -1479,6 +1507,59 @@ fi
 %endif # %{with server}
 
 %changelog
+* Mon Aug 21 2017 Dogtag Team <pki-devel@redhat.com> 10.4.1-13
+- Resolves: rhbz #1463350
+- ##########################################################################
+- RHEL 7.4:
+- ##########################################################################
+- Bugzilla Bug #1463350 - Access banner validation (edewata)
+  [pki-core-server-access-banner-retrieval-validation.patch]
+
+* Wed Jul 19 2017 Dogtag Team <pki-devel@redhat.com> 10.4.1-12
+- Resolves: rhbz #1472615,1472617,1469447,1463350,1469449,1472619,1464970,1469437,1469439,1469446
+- ##########################################################################
+- RHEL 7.4:
+- ##########################################################################
+- Bugzilla Bug #1472615 - CC: allow CA to process pre-signed CMC non-signing
+  certificate requests (cfu)
+  [PREVIOUS PATCH:  pki-core-beta.patch]
+  [PREVIOUS PATCH:  pki-core-snapshot-4.patch]
+- Bugzilla Bug #1472617 - CMC: cmc.popLinkWitnessRequired=false would cause
+  error (cfu)
+  [PREVIOUS PATCH:  pki-core-post-beta.patch]
+- Bugzilla Bug #1469447 - CC: CMC: check HTTPS client authentication cert
+  against CMC signer (cfu)
+  [PREVIOUS PATCH:  pki-core-CMC-check-HTTPS-client-authentication-cert.patch]
+- Bugzilla Bug #1463350 - Access banner validation (edewata)
+  [pki-core-server-access-banner-validation.patch]
+- Bugzilla Bug #1469449 - CC: allow CA to process pre-signed CMC renewal
+  non-signing cert requests (cfu)
+  [PREVIOUS PATCH:  pki-core-snapshot-1.patch]
+  [pki-core-pre-signed-CMC-renewal-UniqueKeyConstraint.patch]
+- Bugzilla Bug #1472619 - Platform Dependent Python Import (mharmsen)
+  [pki-core-platform-dependent-python-import.patch]
+- Bugzilla Bug #1464970 - CC: CMC: replace id-cmc-statusInfo with
+  id-cmc-statusInfoV2 (cfu)
+  [pki-core-CMC-id-cmc-statusInfoV2.patch]
+- Bugzilla Bug #1469437 - subsystem-cert-update command lacks --cert option
+  (dmoluguw)
+  [pki-core-subsystem-cert-update-CLI-cert-option.patch]
+- Bugzilla Bug #1469439 - Fix Key Changeover with HSM to support SCP03
+  (jmagne)
+  [pki-core-HSM-key-changeover-SCP03-support.patch]
+- Bugzilla Bug #1469446 - CC: need CMC enrollment profiles for system
+  certificates (cfu)
+  [pki-core-system-cert-CMC-enroll-profile.patch]
+
+* Mon Jul 17 2017 Dogtag Team <pki-devel@redhat.com> 10.4.1-11
+- Resolves: rhbz #1469432
+- ##########################################################################
+- RHEL 7.4:
+- ##########################################################################
+- Bugzilla Bug #1469432 - CMC plugin default change
+- Resolves CVE-2017-7537
+- Fixes BZ #1470948
+
 * Mon Jun 19 2017 Dogtag Team <pki-devel@redhat.com> 10.4.1-10
 - ##########################################################################
 - RHEL 7.4:
