@@ -66,11 +66,11 @@
 Name:             pki-core
 %if 0%{?rhel}
 Version:          10.4.1
-#Release:          13%{?dist}
-Release:          13.el7_4
+#Release:          17%{?dist}
+Release:          17.el7_4
 %else
 Version:          10.4.8
-Release:          1%{?dist}
+Release:          8%{?dist}
 %endif
 Summary:          Certificate System - PKI Core Components
 URL:              http://pki.fedoraproject.org/
@@ -184,10 +184,10 @@ BuildRequires:    python-ldap
 BuildRequires:    junit
 BuildRequires:    jpackage-utils >= 0:1.7.5-10
 %if 0%{?rhel}
-BuildRequires:    jss >= 4.4.0-7
+BuildRequires:    jss >= 4.4.0-8
 %else
 %if 0%{?fedora} >= 25
-BuildRequires:    jss >= 4.4.2-2
+BuildRequires:    jss >= 4.4.2-5
 %else
 BuildRequires:    jss >= 4.2.6-44
 %endif
@@ -206,6 +206,7 @@ BuildRequires:    tomcatjss >= 7.1.3
 %if 0%{?with_python3}
 BuildRequires:  python3-cryptography
 BuildRequires:  python3-devel
+BuildRequires:  python3-lxml
 BuildRequires:  python3-nss
 BuildRequires:  python3-pyldap
 BuildRequires:  python3-requests >= 2.6.0
@@ -278,11 +279,13 @@ Patch11:          pki-core-CMC-check-HTTPS-client-authentication-cert.patch
 Patch12:          pki-core-Fix-regression-in-pkcs12-key-bag-creation.patch
 #######################
 ## pki-core-10.4.1-11
+## (pki-core 0-day patch)
 #######################
 Patch13:          pki-core-cmc-plugin-default-change.patch
 #######################
 ## pki-core-10.4.1-12
 #######################
+## RHEL 7.4 Batch Update 1
 Patch14:          pki-core-server-access-banner-validation.patch
 Patch15:          pki-core-pre-signed-CMC-renewal-UniqueKeyConstraint.patch
 Patch16:          pki-core-platform-dependent-python-import.patch
@@ -293,7 +296,41 @@ Patch20:          pki-core-system-cert-CMC-enroll-profile.patch
 #######################
 ## pki-core-10.4.1-13
 #######################
+## RHEL 7.4 Batch Update 1
 Patch21:          pki-core-server-access-banner-retrieval-validation.patch
+#######################
+## pki-core-10.4.1-14
+#######################
+## RHEL 7.4 Batch Update 2
+Patch22:          pki-core-Fix-lightweight-CA-replication-NPE-failure.patch
+Patch23:          pki-core-Fix-missing-CN-error-in-CMC-user-signed.patch
+Patch24:          pki-core-FixDeploymentDescriptor-upgrade-scriptlet.patch
+Patch25:          pki-core-KRA-use-AES-in-PKCS12-encrypted-key-recovery.patch
+Patch26:          pki-core-Display-tokenType-and-tokenOrigin-in-TPS-UI-and-CLI-Server.patch
+Patch27:          pki-core-Fix-JSON-encoding-in-Python-3.patch
+## RHCS 9.2 Batch Update 2
+#Patch28:          pki-core-Fix-tokenOrigin-and-tokenType-attrs-in-recovered-certs.patch
+#Patch29:          pki-core-Display-tokenType-and-tokenOrigin-in-TPS-UI-and-CLI.patch
+#######################
+## pki-core-10.4.1-15
+#######################
+Patch30:          pki-core-Make-PKCS12-files-compatible-with-PBES2.patch
+#######################
+## pki-core-10.4.1-16
+#######################
+## RHCS 9.2 Batch Update 3
+#Patch31:          pki-core-externalRegRecover-multiple-KRA.patch
+#Patch32:          pki-core-TPS-applet-protocol-determination.patch
+#Patch33:          pki-core-update-RHCS-cert-revocation-reasons.patch
+## RHEL 7.4 Batch Update 3
+Patch34:          pki-core-update-RHEL-cert-revocation-reasons.patch
+Patch35:          pki-core-fix-issuance-sans-subject-key-ID-ext.patch
+Patch36:          pki-core-fix-ipa-replica-install-timing-issue.patch
+#######################
+## pki-core-10.4.1-17
+#######################
+## RHCS 9.2 Batch Update 3
+Patch37:          pki-core-tps-externalReg-regression.patch
 
 
 
@@ -405,10 +442,10 @@ Requires:         nss >= 3.27.0
 %endif
 Requires:         jpackage-utils >= 0:1.7.5-10
 %if 0%{?rhel}
-Requires:         jss >= 4.4.0-7
+Requires:         jss >= 4.4.0-8
 %else
 %if 0%{?fedora} >= 25
-Requires:         jss >= 4.4.2-2
+Requires:         jss >= 4.4.2-5
 %else
 Requires:         jss >= 4.2.6-44
 %endif
@@ -499,10 +536,10 @@ Requires:         slf4j-jdk14
 Requires:         javassist
 Requires:         jpackage-utils >= 0:1.7.5-10
 %if 0%{?rhel}
-Requires:         jss >= 4.4.0-7
+Requires:         jss >= 4.4.0-8
 %else
 %if 0%{?fedora} >= 25
-Requires:         jss >= 4.4.2-2
+Requires:         jss >= 4.4.2-5
 %else
 Requires:         jss >= 4.2.6-44
 %endif
@@ -568,6 +605,7 @@ BuildArch:        noarch
 Requires:         pki-base = %{version}-%{release}
 
 Requires:         python3-cryptography
+Requires:         python3-lxml
 Requires:         python3-nss
 Requires:         python3-requests >= 2.6.0
 Requires:         python3-six
@@ -982,6 +1020,22 @@ This package is a part of the PKI Core used by the Certificate System.
 %patch19 -p1
 %patch20 -p1
 %patch21 -p1
+%patch22 -p1
+%patch23 -p1
+%patch24 -p1
+%patch25 -p1
+%patch26 -p1
+%patch27 -p1
+#%patch28 -p1
+#%patch29 -p1
+%patch30 -p1
+#%patch31 -p1
+#%patch32 -p1
+#%patch33 -p1
+%patch34 -p1
+%patch35 -p1
+%patch36 -p1
+#%patch37 -p1
 
 %clean
 %{__rm} -rf %{buildroot}
@@ -1507,6 +1561,67 @@ fi
 %endif # %{with server}
 
 %changelog
+* Fri Nov 10 2017 Dogtag Team <pki-devel@redhat.com> 10.4.1-17
+- ###########################################################################
+- ## RHCS 9.2
+- ###########################################################################
+- #Bugzilla Bug #1507160 - TPS new configuration to allow the protocol of
+  #the to determine applet loaded (jmagne)
+
+* Fri Oct 13 2017 Dogtag Team <pki-devel@redhat.com> 10.4.1-16
+- ###########################################################################
+- ## RHCS 9.2
+- ###########################################################################
+- #Bugzilla Bug #1439228 - externalRegRecover does not support multiple
+  #KRA instances (cfu)
+- #Bugzilla Bug #1507160 - TPS new configuration to allow the protocol of
+  #the to determine applet loaded (jmagne)
+- #Bugzilla Bug #1471996 - Certificate Revocation Reasons not being updated
+  #in some cases [RHCS 9] (cfu)
+- ###########################################################################
+- ## RHEL 7.4
+- ###########################################################################
+- Bugzilla Bug #1500499 - Certificate Revocation Reasons not being updated
+  in some cases [rhel-7.4.z] (cfu)
+- Bugzilla Bug #1502527 - CA cert without Subject Key Identifier causes
+  issuance failure [rhel-7.4.z] (ftweedal)
+- Bugzilla Bug #1492560 - ipa-replica-install --setup-kra broken on DL0
+  [rhel-7.4.z] (ftweedal)
+  NOTE: Check-ins for #1492560 all reference the dogtagpki Pagure Issue
+        associated with Bugzilla Bug #1402280 - CA Cloning: Failed to
+        update number range in few cases (which is not yet fully resolved)
+
+* Mon Sep 18 2017 Dogtag Team <pki-devel@redhat.com> 10.4.1-15
+- Bugzilla Bug #1492560 - ipa-replica-install --setup-kra broken on DL0
+  [rhel-7.4.z] (ftweedal)
+
+* Tue Sep 12 2017 Dogtag Team <pki-devel@redhat.com> 10.4.1-14
+- Require "jss >= 4.4.0-8" as a build and runtime requirement
+- ##########################################################################
+- RHEL 7.4:
+- ##########################################################################
+- Resolves: rhbz #1486870,1485833,1487509,1490241,1491332
+- Bugzilla Bug #1486870 - Lightweight CA key replication fails (regressions)
+  [RHEL 7.4.z] (ftweedal)
+- Bugzilla Bug #1485833 - Missing CN in user signing cert would cause error
+  in cmc user-signed [rhel-7.4.z] (cfu)
+- Bugzilla Bug #1487509 - pki-server-upgrade fails when upgrading from
+  RHEL 7.1 [rhel-7.4.z] (ftweedal)
+- Bugzilla Bug #1490241 - PKCS12: upgrade to at least AES and SHA2 (FIPS)
+  [rhel-7.4.z] (ftweedal)
+- Bugzilla Bug #1491332 - TPS UI: need to display tokenType and tokenOrigin
+  for token certificates on TPS UI Server [rhel-7.4.z] (edewata)
+- dogtagpki Pagure Issue #2764 - py3: pki.key.archive_encrypted_data:
+  TypeError: ... is not JSON serializable (ftweedal)
+- ##########################################################################
+- RHCS 9.2:
+- ##########################################################################
+- Resolves: rhbz #1486870,1485833,1487509,1490241,1491332,1482729,1462271
+- Bugzilla Bug #1462271 - TPS incorrectly assigns "tokenOrigin" and
+  "tokenType" certificate attribute for recovered certificates. (cfu)
+- Bugzilla Bug #1482729 - TPS UI: need to display tokenType and tokenOrigin
+  for token certificates on TPS UI (edewata)
+
 * Mon Aug 21 2017 Dogtag Team <pki-devel@redhat.com> 10.4.1-13
 - Resolves: rhbz #1463350
 - ##########################################################################
@@ -2825,7 +2940,7 @@ fi
        to be open in the FW (alee)
 - 'pki-silent'
 
-* Wed Aug 10 2011 Matthew Harmsen <mharmsen@redhat.com> 9.0.11-1
+* Wed Aug 10 2011 Matthew Harmsen <mharmsen@redhat.com> 9.0.12
 - 'pki-setup'
 -      Bugzilla Bug #689909 - Dogtag installation under IPA takes too much
        time - remove the inefficient sleeps (alee)
