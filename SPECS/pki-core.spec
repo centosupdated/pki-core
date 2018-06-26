@@ -2,10 +2,10 @@
 %{!?__python2: %global __python2 /usr/bin/python2}
 %{!?python2_sitelib: %global python2_sitelib %(%{__python2} -c "from distutils.sysconfig import get_python_lib; print(get_python_lib())")}
 
-%if 0%{?rhel} || 0%{?fedora} < 24
-%global with_python3 0
-%else
+%if 0%{?fedora} || 0%{?rhel} > 7
 %global with_python3 1
+%else
+%global with_python3 0
 %endif
 
 %if 0%{?rhel}
@@ -13,7 +13,7 @@
 %global package_rhel_packages 1
 # Package RHCS-specific RPMS Only
 %global package_rhcs_packages 0
-%define pki_core_rhel_version 10.4.1
+%define pki_core_rhel_version 10.5.1
 %else
 # 0%{?fedora}
 # Fedora always packages all RPMS
@@ -24,27 +24,21 @@
 %define java_home /usr/lib/jvm/jre-1.8.0-openjdk
 
 # Tomcat
-%if 0%{?fedora} >= 23
+%if 0%{?fedora} || 0%{?rhel} > 7
 %define with_tomcat7 0
 %define with_tomcat8 1
 %else
-# 0%{?rhel} || 0%{?fedora} <= 22
 %define with_tomcat7 1
 %define with_tomcat8 0
 %endif
 
 # RESTEasy
-%if 0%{?rhel}
+%if 0%{?rhel} && 0%{?rhel} <= 7
 %define jaxrs_api_jar /usr/share/java/resteasy-base/jaxrs-api.jar
 %define resteasy_lib /usr/share/java/resteasy-base
 %else
-%if 0%{?fedora} >= 24
 %define jaxrs_api_jar /usr/share/java/jboss-jaxrs-2.0-api.jar
 %define resteasy_lib /usr/share/java/resteasy
-%else
-%define jaxrs_api_jar /usr/share/java/resteasy/jaxrs-api.jar
-%define resteasy_lib /usr/share/java/resteasy
-%endif
 %endif
 
 # Dogtag
@@ -63,15 +57,33 @@
 %define pki_gid 17
 %define pki_homedir /usr/share/pki
 
+# Optionally fetch the release from the environment variable 'PKI_RELEASE'
+%define use_pki_release %{getenv:USE_PKI_RELEASE}
+%if 0%{?use_pki_release}
+%define pki_release %{getenv:PKI_RELEASE}
+%endif
+
 Name:             pki-core
 %if 0%{?rhel}
-Version:          10.4.1
-#Release:          18%{?dist}
-Release:          18.el7_4
+Version:                10.5.1
+%define redhat_release  13.1
+%define redhat_stage    0
+#%define default_release %{redhat_release}.%{redhat_stage}
+%define default_release %{redhat_release}
 %else
-Version:          10.4.8
-Release:          8%{?dist}
+Version:                10.5.9
+%define fedora_release  1
+%define fedora_stage    0
+#%define default_release %{fedora_release}.%{fedora_stage}
+%define default_release %{fedora_release}
 %endif
+
+%if 0%{?use_pki_release}
+Release:          %{pki_release}%{?dist}
+%else
+Release:          %{default_release}%{?dist}
+%endif
+
 Summary:          Certificate System - PKI Core Components
 URL:              http://pki.fedoraproject.org/
 License:          GPLv2
@@ -84,31 +96,23 @@ BuildRequires:    gcc-c++
 BuildRequires:    zip
 BuildRequires:    java-1.8.0-openjdk-devel
 BuildRequires:    redhat-rpm-config
-BuildRequires:    ldapjdk
+BuildRequires:    ldapjdk >= 4.19-5
 BuildRequires:    apache-commons-cli
 BuildRequires:    apache-commons-codec
 BuildRequires:    apache-commons-io
 BuildRequires:    apache-commons-lang
 BuildRequires:    jakarta-commons-httpclient
 BuildRequires:    slf4j
-%if ! 0%{?rhel}
+%if 0%{?fedora} || 0%{?rhel} > 7
 BuildRequires:    slf4j-jdk14
 %endif
 BuildRequires:    nspr-devel
-%if 0%{?rhel}
 BuildRequires:    nss-devel >= 3.28.3
-%else
-%if 0%{?fedora} >= 25
-BuildRequires:    nss-devel >= 3.28.3
-%else
-BuildRequires:    nss-devel >= 3.27.0
-%endif
-%endif
 
-%if 0%{?rhel}
-BuildRequires:    nuxwdog-client-java >= 1.0.3-5.1
+%if 0%{?rhel} && 0%{?rhel} <= 7
+BuildRequires:    nuxwdog-client-java >= 1.0.3-7
 %else
-BuildRequires:    nuxwdog-client-java >= 1.0.3
+BuildRequires:    nuxwdog-client-java >= 1.0.3-13
 %endif
 
 BuildRequires:    openldap-devel
@@ -120,10 +124,10 @@ BuildRequires:    velocity
 BuildRequires:    xalan-j2
 BuildRequires:    xerces-j2
 
-%if 0%{?rhel}
+%if 0%{?rhel} && 0%{?rhel} <= 7
 # 'resteasy-base' is a subset of the complete set of
 # 'resteasy' packages and consists of what is needed to
-# support the PKI Restful interface on RHEL platforms
+# support the PKI Restful interface on certain RHEL platforms
 BuildRequires:    resteasy-base-atom-provider >= 3.0.6-1
 BuildRequires:    resteasy-base-client >= 3.0.6-1
 BuildRequires:    resteasy-base-jaxb-provider >= 3.0.6-1
@@ -131,7 +135,6 @@ BuildRequires:    resteasy-base-jaxrs >= 3.0.6-1
 BuildRequires:    resteasy-base-jaxrs-api >= 3.0.6-1
 BuildRequires:    resteasy-base-jackson-provider >= 3.0.6-1
 %else
-%if 0%{?fedora} >= 24
 BuildRequires:    jboss-annotations-1.2-api
 BuildRequires:    jboss-jaxrs-2.0-api
 BuildRequires:    jboss-logging
@@ -140,35 +143,16 @@ BuildRequires:    resteasy-client >= 3.0.17-1
 BuildRequires:    resteasy-jaxb-provider >= 3.0.17-1
 BuildRequires:    resteasy-core >= 3.0.17-1
 BuildRequires:    resteasy-jackson-provider >= 3.0.17-1
-%else
-%if 0%{?fedora} >= 22
-# Starting from Fedora 22, resteasy packages were split into
-# subpackages.
-BuildRequires:    resteasy-atom-provider >= 3.0.6-7
-BuildRequires:    resteasy-client >= 3.0.6-7
-BuildRequires:    resteasy-jaxb-provider >= 3.0.6-7
-BuildRequires:    resteasy-core >= 3.0.6-7
-BuildRequires:    resteasy-jaxrs-api >= 3.0.6-7
-BuildRequires:    resteasy-jackson-provider >= 3.0.6-7
-%else
-BuildRequires:    resteasy >= 3.0.6-2
-%endif
-%endif
 %endif
 
-%if ! 0%{?rhel}
+%if 0%{?fedora} || 0%{?rhel} > 7
 BuildRequires:    pylint
-%if 0%{?fedora} >= 24
 BuildRequires:    python-flake8 >= 2.5.4
 BuildRequires:    python3-flake8 >= 2.5.4
 # python-flake8 2.5.4 package should require pyflakes >= 1.2.3
 BuildRequires:    pyflakes >= 1.2.3
 # python3-flake8 2.5.4 package should require python3-pyflakes >= 1.2.3
 BuildRequires:    python3-pyflakes >= 1.2.3
-%else
-BuildRequires:    python-flake8
-BuildRequires:    python3-flake8
-%endif
 %endif
 
 BuildRequires:    python2-cryptography
@@ -177,31 +161,20 @@ BuildRequires:    python-requests >= 2.6.0
 BuildRequires:    python-six
 BuildRequires:    libselinux-python
 BuildRequires:    policycoreutils-python
-%if 0%{?fedora} >= 23
+%if 0%{?fedora} || 0%{?rhel} > 7
 BuildRequires:    policycoreutils-python-utils
 %endif
 BuildRequires:    python-ldap
 BuildRequires:    junit
 BuildRequires:    jpackage-utils >= 0:1.7.5-10
-%if 0%{?rhel}
-BuildRequires:    jss >= 4.4.0-8
-%else
-%if 0%{?fedora} >= 25
-BuildRequires:    jss >= 4.4.2-5
-%else
-BuildRequires:    jss >= 4.2.6-44
-%endif
-%endif
-BuildRequires:    systemd-units
-%if 0%{?rhel}
+%if 0%{?rhel} && 0%{?rhel} <= 7
+BuildRequires:    jss >= 4.4.0-12
 BuildRequires:    tomcatjss >= 7.2.1-4
 %else
-%if 0%{?fedora} >= 25
+BuildRequires:    jss >= 4.4.2-10
 BuildRequires:    tomcatjss >= 7.2.3
-%else
-BuildRequires:    tomcatjss >= 7.1.3
 %endif
-%endif
+BuildRequires:    systemd-units
 
 %if 0%{?with_python3}
 BuildRequires:  python3-cryptography
@@ -223,7 +196,6 @@ BuildRequires:    httpd-devel >= 2.4.2
 BuildRequires:    pcre-devel
 BuildRequires:    python
 BuildRequires:    systemd
-BuildRequires:    svrcore-devel
 BuildRequires:    zlib
 BuildRequires:    zlib-devel
 
@@ -236,108 +208,17 @@ Source0:          http://pki.fedoraproject.org/pki/sources/%{name}/%{version}/%{
 Source0:          http://pki.fedoraproject.org/pki/sources/%{name}/%{version}/%{release}/%{name}-%{version}%{?prerel}.tar.gz
 %endif
 
-#######################
-## pki-core-10.4.1-2
-#######################
-Patch0:           pki-core-alpha.patch
-#######################
-## pki-core-10.4.1-3
-#######################
-Patch1:           pki-core-beta.patch
-#######################
-## pki-core-10.4.1-4
-#######################
-Patch2:           pki-core-post-beta.patch
-#######################
-## pki-core-10.4.1-5
-#######################
-Patch3:           pki-core-snapshot-1.patch
-#######################
-## pki-core-10.4.1-6
-#######################
-Patch4:           pki-core-Always-check-FIPS-mode-at-installation-time.patch
-#######################
-## pki-core-10.4.1-7
-#######################
-Patch5:           pki-core-snapshot-2.patch
-#######################
-## pki-core-10.4.1-8
-#######################
-Patch6:           pki-core-snapshot-3.patch
-Patch7:           pki-core-SecurityDataRecoveryService.patch
-#######################
-## pki-core-10.4.1-9
-#######################
-Patch8:           pki-core-snapshot-4.patch
-#######################
-## pki-core-10.4.1-10
-## (pki-core-snapshot-5.patch)
-#######################
-Patch9:           pki-core-Fix-3DES-archival.patch
-Patch10:          pki-core-Fix-token-enrollment-and-recovery-ivs.patch
-Patch11:          pki-core-CMC-check-HTTPS-client-authentication-cert.patch
-Patch12:          pki-core-Fix-regression-in-pkcs12-key-bag-creation.patch
-#######################
-## pki-core-10.4.1-11
-## (pki-core 0-day patch)
-#######################
-Patch13:          pki-core-cmc-plugin-default-change.patch
-#######################
-## pki-core-10.4.1-12
-#######################
-## RHEL 7.4 Batch Update 1
-Patch14:          pki-core-server-access-banner-validation.patch
-Patch15:          pki-core-pre-signed-CMC-renewal-UniqueKeyConstraint.patch
-Patch16:          pki-core-platform-dependent-python-import.patch
-Patch17:          pki-core-CMC-id-cmc-statusInfoV2.patch
-Patch18:          pki-core-subsystem-cert-update-CLI-cert-option.patch
-Patch19:          pki-core-HSM-key-changeover-SCP03-support.patch
-Patch20:          pki-core-system-cert-CMC-enroll-profile.patch
-#######################
-## pki-core-10.4.1-13
-#######################
-## RHEL 7.4 Batch Update 1
-Patch21:          pki-core-server-access-banner-retrieval-validation.patch
-#######################
-## pki-core-10.4.1-14
-#######################
-## RHEL 7.4 Batch Update 2
-Patch22:          pki-core-Fix-lightweight-CA-replication-NPE-failure.patch
-Patch23:          pki-core-Fix-missing-CN-error-in-CMC-user-signed.patch
-Patch24:          pki-core-FixDeploymentDescriptor-upgrade-scriptlet.patch
-Patch25:          pki-core-KRA-use-AES-in-PKCS12-encrypted-key-recovery.patch
-Patch26:          pki-core-Display-tokenType-and-tokenOrigin-in-TPS-UI-and-CLI-Server.patch
-Patch27:          pki-core-Fix-JSON-encoding-in-Python-3.patch
-## RHCS 9.2 Batch Update 2
-#Patch28:          pki-core-Fix-tokenOrigin-and-tokenType-attrs-in-recovered-certs.patch
-#Patch29:          pki-core-Display-tokenType-and-tokenOrigin-in-TPS-UI-and-CLI.patch
-#######################
-## pki-core-10.4.1-15
-#######################
-Patch30:          pki-core-Make-PKCS12-files-compatible-with-PBES2.patch
-#######################
-## pki-core-10.4.1-16
-#######################
-## RHCS 9.2 Batch Update 3
-#Patch31:          pki-core-externalRegRecover-multiple-KRA.patch
-#Patch32:          pki-core-TPS-applet-protocol-determination.patch
-#Patch33:          pki-core-update-RHCS-cert-revocation-reasons.patch
-## RHEL 7.4 Batch Update 3
-Patch34:          pki-core-update-RHEL-cert-revocation-reasons.patch
-Patch35:          pki-core-fix-issuance-sans-subject-key-ID-ext.patch
-Patch36:          pki-core-fix-ipa-replica-install-timing-issue.patch
-#######################
-## pki-core-10.4.1-17
-#######################
-## RHCS 9.2 Batch Update 3
-Patch37:          pki-core-tps-externalReg-regression.patch
-#######################
-## pki-core-10.4.1-18
-#######################
-## RHEL 7.4 Batch Update 6
-Patch38:          pki-core-enable-non-pkiuser.patch 
-
-
+Patch0:           pki-core-10.5.1-alpha.patch
+Patch1:           pki-core-10.5.1-beta.patch
+Patch2:           pki-core-10.5.1-snapshot-1.patch
+Patch3:           pki-core-10.5.1-snapshot-2.patch
+Patch4:           pki-core-10.5.1-snapshot-3.patch
+Patch5:           pki-core-10.5.1-snapshot-4.patch
+Patch6:           pki-core-10.5.1-snapshot-5.patch
+Patch7:           pki-core-10.5.1-batch-1.0.patch
+Patch8:           pki-core-10.5.1-batch-1.1.patch
+Patch9:           pki-core-10.5.1-batch-2.0.patch
+Patch10:          pki-core-10.5.1-batch-2.1.patch
 
 # Obtain version phase number (e. g. - used by "alpha", "beta", etc.)
 #
@@ -436,31 +317,19 @@ Summary:          Symmetric Key JNI Package
 Group:            System Environment/Libraries
 
 Requires:         java-1.8.0-openjdk-headless
-%if 0%{?rhel}
-Requires:         nss >= 3.28.3
-%else
-%if 0%{?fedora} >= 25
-Requires:         nss >= 3.28.3
-%else
-Requires:         nss >= 3.27.0
-%endif
-%endif
 Requires:         jpackage-utils >= 0:1.7.5-10
-%if 0%{?rhel}
-Requires:         jss >= 4.4.0-8
+%if 0%{?rhel} && 0%{?rhel} <= 7
+Requires:         jss >= 4.4.0-12
 %else
-%if 0%{?fedora} >= 25
-Requires:         jss >= 4.4.2-5
-%else
-Requires:         jss >= 4.2.6-44
+Requires:         jss >= 4.4.2-10
 %endif
-%endif
+Requires:         nss >= 3.28.3
 
 Provides:         symkey = %{version}-%{release}
 
 Obsoletes:        symkey < %{version}-%{release}
 
-%if 0%{?rhel}
+%if 0%{?rhel} && 0%{?rhel} <= 7
 ## Because RHCS 9.0 does not run on RHEL 7.3+, obsolete all
 ## RHCS 9.0 packages that can be replaced by RHCS 9.1 packages:
 # pki-console
@@ -501,15 +370,7 @@ Obsoletes:        pki-util < %{version}-%{release}
 
 Conflicts:        freeipa-server < 3.0.0
 
-%if 0%{?rhel}
 Requires:         nss >= 3.28.3
-%else
-%if 0%{?fedora} >= 25
-Requires:         nss >= 3.28.3
-%else
-Requires:         nss >= 3.27.0
-%endif
-%endif
 Requires:         python2-cryptography
 Requires:         python-nss
 Requires:         python-requests >= 2.6.0
@@ -535,27 +396,23 @@ Requires:         apache-commons-lang
 Requires:         apache-commons-logging
 Requires:         jakarta-commons-httpclient
 Requires:         slf4j
-%if ! 0%{?rhel}
+%if 0%{?fedora} || 0%{?rhel} > 7
 Requires:         slf4j-jdk14
 %endif
 Requires:         javassist
 Requires:         jpackage-utils >= 0:1.7.5-10
-%if 0%{?rhel}
-Requires:         jss >= 4.4.0-8
+%if 0%{?rhel} && 0%{?rhel} <= 7
+Requires:         jss >= 4.4.0-12
 %else
-%if 0%{?fedora} >= 25
-Requires:         jss >= 4.4.2-5
-%else
-Requires:         jss >= 4.2.6-44
+Requires:         jss >= 4.4.2-10
 %endif
-%endif
-Requires:         ldapjdk
+Requires:         ldapjdk >= 4.19-5
 Requires:         pki-base = %{version}-%{release}
 
-%if 0%{?rhel}
+%if 0%{?rhel} && 0%{?rhel} <= 7
 # 'resteasy-base' is a subset of the complete set of
 # 'resteasy' packages and consists of what is needed to
-# support the PKI Restful interface on RHEL platforms
+# support the PKI Restful interface on certain RHEL platforms
 Requires:    resteasy-base-atom-provider >= 3.0.6-1
 Requires:    resteasy-base-client >= 3.0.6-1
 Requires:    resteasy-base-jaxb-provider >= 3.0.6-1
@@ -563,26 +420,11 @@ Requires:    resteasy-base-jaxrs >= 3.0.6-1
 Requires:    resteasy-base-jaxrs-api >= 3.0.6-1
 Requires:    resteasy-base-jackson-provider >= 3.0.6-1
 %else
-%if 0%{?fedora} >= 24
 Requires:    resteasy-atom-provider >= 3.0.17-1
 Requires:    resteasy-client >= 3.0.17-1
 Requires:    resteasy-jaxb-provider >= 3.0.17-1
 Requires:    resteasy-core >= 3.0.17-1
 Requires:    resteasy-jackson-provider >= 3.0.17-1
-%else
-%if 0%{?fedora} >= 22
-# Starting from Fedora 22, resteasy packages were split into
-# subpackages.
-Requires:    resteasy-atom-provider >= 3.0.6-7
-Requires:    resteasy-client >= 3.0.6-7
-Requires:    resteasy-jaxb-provider >= 3.0.6-7
-Requires:    resteasy-core >= 3.0.6-7
-Requires:    resteasy-jaxrs-api >= 3.0.6-7
-Requires:    resteasy-jackson-provider >= 3.0.6-7
-%else
-Requires:         resteasy >= 3.0.6-2
-%endif
-%endif
 %endif
 
 Requires:         xalan-j2
@@ -635,25 +477,13 @@ Obsoletes:        pki-native-tools < %{version}-%{release}
 Obsoletes:        pki-java-tools < %{version}-%{release}
 
 Requires:         openldap-clients
-%if 0%{?rhel}
 Requires:         nss-tools >= 3.28.3
-%else
-%if 0%{?fedora} >= 25
-Requires:         nss-tools >= 3.28.3
-%else
-Requires:         nss-tools >= 3.27.0
-%endif
-%endif
 Requires:         java-1.8.0-openjdk-headless
 Requires:         pki-base = %{version}-%{release}
 Requires:         pki-base-java = %{version}-%{release}
 Requires:         jpackage-utils >= 0:1.7.5-10
-%if 0%{?fedora} >= 23
+%if 0%{?fedora} || 0%{?rhel} > 7
 Requires:         tomcat-servlet-3.1-api
-%else
-%if 0%{?fedora} >= 22
-Requires:         tomcat-servlet-3.0-api >= 7.0.68
-%endif
 %endif
 
 %description -n   pki-tools
@@ -685,16 +515,20 @@ Requires:         java-1.8.0-openjdk-headless
 Requires:         hostname
 Requires:         net-tools
 
-%if 0%{?rhel}
-Requires:    nuxwdog-client-java >= 1.0.3-5.1
+%if 0%{?rhel} && 0%{?rhel} <= 7
+Requires:    nuxwdog-client-java >= 1.0.3-7
 %else
-Requires:    nuxwdog-client-java >= 1.0.3
+Requires:    nuxwdog-client-java >= 1.0.3-13
 %endif
 
 Requires:         policycoreutils
 Requires:         procps-ng
 Requires:         openldap-clients
+%if 0%{?rhel} && 0%{?rhel} <= 7
+Requires:         openssl >= 1.0.2k-11
+%else
 Requires:         openssl
+%endif
 Requires:         pki-base = %{version}-%{release}
 Requires:         pki-base-java = %{version}-%{release}
 Requires:         pki-tools = %{version}-%{release}
@@ -702,26 +536,20 @@ Requires:         python-ldap
 Requires:         python-lxml
 Requires:         libselinux-python
 Requires:         policycoreutils-python
-%if 0%{?fedora} >= 23
+%if 0%{?fedora} || 0%{?rhel} > 7
 Requires:         policycoreutils-python-utils
 %endif
 
 Requires:         selinux-policy-targeted >= 3.13.1-159
 Obsoletes:        pki-selinux
 
-%if 0%{?rhel}
+%if 0%{?rhel} && 0%{?rhel} <= 7
 Requires:         tomcat >= 7.0.69
 %else
 Requires:         tomcat >= 7.0.68
-%if 0%{?fedora} >= 23
 Requires:         tomcat-el-3.0-api
 Requires:         tomcat-jsp-2.3-api
 Requires:         tomcat-servlet-3.1-api
-%else
-Requires:         tomcat-el-2.2-api >= 7.0.68
-Requires:         tomcat-jsp-2.2-api >= 7.0.68
-Requires:         tomcat-servlet-3.0-api >= 7.0.68
-%endif
 %endif
 
 Requires:         velocity
@@ -729,17 +557,13 @@ Requires(post):   systemd-units
 Requires(preun):  systemd-units
 Requires(postun): systemd-units
 Requires(pre):    shadow-utils
-%if 0%{?rhel}
+%if 0%{?rhel} && 0%{?rhel} <= 7
 Requires:         tomcatjss >= 7.2.1-4
 %else
-%if 0%{?fedora} >= 25
 Requires:         tomcatjss >= 7.2.3
-%else
-Requires:         tomcatjss >= 7.1.3
-%endif
 %endif
 
-%if 0%{?rhel}
+%if 0%{?rhel} && 0%{?rhel} <= 7
 ## Because RHCS 9.0 does not run on RHEL 7.3+, obsolete all
 ## RHCS 9.0 packages that can be replaced by RHCS 9.1 packages:
 # pki-console
@@ -937,15 +761,7 @@ Requires(postun): systemd-units
 # additional runtime requirements needed to run native 'tpsclient'
 # REMINDER:  Revisit these once 'tpsclient' is rewritten as a Java app
 
-%if 0%{?rhel}
 Requires:         nss-tools >= 3.28.3
-%else
-%if 0%{?fedora} >= 25
-Requires:         nss-tools >= 3.28.3
-%else
-Requires:         nss-tools >= 3.27.0
-%endif
-%endif
 Requires:         openldap-clients
 %if 0%{?package_fedora_packages} || 0%{?package_rhel_packages}
 Requires:         pki-symkey = %{version}-%{release}
@@ -1014,34 +830,6 @@ This package is a part of the PKI Core used by the Certificate System.
 %patch8 -p1
 %patch9 -p1
 %patch10 -p1
-%patch11 -p1
-%patch12 -p1
-%patch13 -p1
-%patch14 -p1
-%patch15 -p1
-%patch16 -p1
-%patch17 -p1
-%patch18 -p1
-%patch19 -p1
-%patch20 -p1
-%patch21 -p1
-%patch22 -p1
-%patch23 -p1
-%patch24 -p1
-%patch25 -p1
-%patch26 -p1
-%patch27 -p1
-#%patch28 -p1
-#%patch29 -p1
-%patch30 -p1
-#%patch31 -p1
-#%patch32 -p1
-#%patch33 -p1
-%patch34 -p1
-%patch35 -p1
-%patch36 -p1
-#%patch37 -p1
-%patch38 -p1
 
 %clean
 %{__rm} -rf %{buildroot}
@@ -1076,8 +864,7 @@ cd build
 	-DWITH_JAVADOC:BOOL=OFF \
 %endif
 	..
-%{__make} VERBOSE=1 %{?_smp_mflags} all
-# %{__make} VERBOSE=1 %{?_smp_mflags} unit-test
+%{__make} VERBOSE=1 %{?_smp_mflags} -j 1 all unit-test
 
 
 %install
@@ -1099,7 +886,7 @@ ln -s %{_datadir}/pki/java-tools/KRATool.cfg %{buildroot}%{_datadir}/pki/java-to
 ln -s %{_mandir}/man1/KRATool.1.gz %{buildroot}%{_mandir}/man1/DRMTool.1.gz
 
 # Customize system upgrade scripts in /usr/share/pki/upgrade
-%if 0%{?rhel}
+%if 0%{?rhel} && 0%{?rhel} <= 7
 
 # merge newer upgrade scripts into 10.3.3 for RHEL
 /bin/rm -rf %{buildroot}%{_datadir}/pki/upgrade/10.3.4
@@ -1114,7 +901,7 @@ ln -s %{_mandir}/man1/KRATool.1.gz %{buildroot}%{_mandir}/man1/DRMTool.1.gz
 %endif
 
 # Customize client library links in /usr/share/pki/lib
-%if 0%{?fedora} >= 24
+%if 0%{?fedora} || 0%{?rhel} > 7
     rm -f %{buildroot}%{_datadir}/pki/lib/scannotation.jar
     rm -f %{buildroot}%{_datadir}/pki/lib/resteasy-jaxrs-api.jar
     rm -f %{buildroot}%{_datadir}/pki/lib/resteasy-jaxrs-jandex.jar
@@ -1140,7 +927,7 @@ fi
 %if %{with server}
 
 # Customize server upgrade scripts in /usr/share/pki/server/upgrade
-%if 0%{?rhel}
+%if 0%{?rhel} && 0%{?rhel} <= 7
 
 # merge newer upgrade scripts into 10.3.3 for RHEL
 mv %{buildroot}%{_datadir}/pki/server/upgrade/10.3.5/01-FixServerLibrary \
@@ -1163,10 +950,16 @@ mv %{buildroot}%{_datadir}/pki/server/upgrade/10.4.6/01-UpdateKeepAliveTimeout \
 /bin/rm -rf %{buildroot}%{_datadir}/pki/server/upgrade/10.4.5
 /bin/rm -rf %{buildroot}%{_datadir}/pki/server/upgrade/10.4.6
 
+# merge newer upgrade script into 10.5.1 for RHEL
+mv %{buildroot}%{_datadir}/pki/server/upgrade/10.5.5/01-AddTPSExternalRegISEtokenParams \
+   %{buildroot}%{_datadir}/pki/server/upgrade/10.5.1/01-AddTPSExternalRegISEtokenParams
+
+/bin/rm -rf %{buildroot}%{_datadir}/pki/server/upgrade/10.5.5
+
 %endif
 
 # Customize server library links in /usr/share/pki/server/common/lib
-%if 0%{?fedora} >= 24
+%if 0%{?fedora} || 0%{?rhel} > 7
     rm -f %{buildroot}%{_datadir}/pki/server/common/lib/scannotation.jar
     rm -f %{buildroot}%{_datadir}/pki/server/common/lib/resteasy-jaxrs-api.jar
     ln -sf %{jaxrs_api_jar} %{buildroot}%{_datadir}/pki/server/common/lib/jboss-jaxrs-2.0-api.jar
@@ -1194,7 +987,7 @@ fi
 
 %endif
 
-%if ! 0%{?rhel}
+%if 0%{?fedora} || 0%{?rhel} > 7
 # Scanning the python code with pylint.
 %{__python2} ../pylint-build-scan.py rpm --prefix %{buildroot}
 if [ $? -ne 0 ]; then
@@ -1229,7 +1022,7 @@ fi
 %{__mkdir_p} %{buildroot}%{_localstatedir}/log/pki
 %{__mkdir_p} %{buildroot}%{_sharedstatedir}/pki
 
-%if ! 0%{?rhel}
+%if 0%{?fedora} || 0%{?rhel} > 7
 %pretrans -n pki-base -p <lua>
 function test(a)
     if posix.stat(a) then
@@ -1398,6 +1191,7 @@ fi
 %{_bindir}/CMCRequest
 %{_bindir}/CMCResponse
 %{_bindir}/CMCRevoke
+%{_bindir}/CMCSharedToken
 %{_bindir}/CRMFPopClient
 %{_bindir}/DRMTool
 %{_bindir}/ExtJoiner
@@ -1418,6 +1212,9 @@ fi
 %{_mandir}/man1/AuditVerify.1.gz
 %{_mandir}/man1/BtoA.1.gz
 %{_mandir}/man1/CMCEnroll.1.gz
+%{_mandir}/man1/CMCRequest.1.gz
+%{_mandir}/man1/CMCResponse.1.gz
+%{_mandir}/man1/CMCSharedToken.1.gz
 %{_mandir}/man1/DRMTool.1.gz
 %{_mandir}/man1/KRATool.1.gz
 %{_mandir}/man1/PrettyPrintCert.1.gz
@@ -1439,6 +1236,7 @@ fi
 %{_mandir}/man1/pki-user.1.gz
 %{_mandir}/man1/pki-user-cert.1.gz
 %{_mandir}/man1/pki-user-membership.1.gz
+%{_mandir}/man1/PKCS10Client.1.gz
 %endif
 
 %if %{with server}
@@ -1485,6 +1283,7 @@ fi
 %{_mandir}/man8/pki-server-subsystem.8.gz
 %{_mandir}/man8/pki-server-nuxwdog.8.gz
 %{_mandir}/man8/pki-server-migrate.8.gz
+%{_mandir}/man8/pki-server-cert.8.gz
 
 %{_datadir}/pki/setup/
 %{_datadir}/pki/server/
@@ -1569,130 +1368,353 @@ fi
 %endif # %{with server}
 
 %changelog
-* Wed Feb 14 2018 Dogtag Team <pki-devel@redhat.com> 10.4.1-18
-- ###########################################################################
-- ## RHEL 7.4
-- ###########################################################################
-- Bugzilla Bug #1540091 - Unable to have non "pkiuser" owned CA instance
-  [rhel-7.4.z] (alee, mharmsen)
+* Sat Jun  9 2018 Dogtag Team <pki-devel@redhat.com> 10.5.1-13.1
+- Rebuild due to build system database problem
 
-* Fri Nov 10 2017 Dogtag Team <pki-devel@redhat.com> 10.4.1-17
-- ###########################################################################
-- ## RHCS 9.2
-- ###########################################################################
-- #Bugzilla Bug #1507160 - TPS new configuration to allow the protocol of
-  #the to determine applet loaded (jmagne)
+* Fri Jun  8 2018 Dogtag Team <pki-devel@redhat.com> 10.5.1-13
+- ##########################################################################
+- # RHEL 7.5:
+- ##########################################################################
+- Bugzilla Bug #1553068 - Using a Netmask produces an odd
+  entry in a certifcate [rhel-7.5.z] (ftweedal)
+- Bugzilla Bug #1585945 - CMC CRMF requests result in
+  InvalidKeyFormatException when signing algorithm is ECC
+  [rhel-7.5.z] (cfu)
+- Bugzilla Bug #1587826 - ExternalCA: Installation failed during
+  csr generation with ecc [rhel-7.5.z] (rrelyea, gkapoor)
+- Bugzilla Bug #1588944 - Cert validation for installation with
+  external CA cert [rhel-7.5.z] (edewata)
+- Bugzilla Bug #1588945 - CRMFPopClient tool - should allow
+  option to do no key archival (cfu)
+- Bugzilla Bug #1589307 - CVE-2018-1080 pki-core: Mishandled
+  ACL configuration in AAclAuthz.java reverses rules that allow
+  and deny access [rhel-7.5.z] (ftweedal, cfu)
+- ##########################################################################
+- # RHCS 9.3:
+- ##########################################################################
+- # Bugzilla Bug #1471303 - Rebase redhat-pki, redhat-pki-theme, pki-core,
+  # and pki-console to 10.5.x in RHCS 9.3
 
-* Fri Oct 13 2017 Dogtag Team <pki-devel@redhat.com> 10.4.1-16
-- ###########################################################################
-- ## RHCS 9.2
-- ###########################################################################
-- #Bugzilla Bug #1439228 - externalRegRecover does not support multiple
-  #KRA instances (cfu)
-- #Bugzilla Bug #1507160 - TPS new configuration to allow the protocol of
-  #the to determine applet loaded (jmagne)
-- #Bugzilla Bug #1471996 - Certificate Revocation Reasons not being updated
-  #in some cases [RHCS 9] (cfu)
-- ###########################################################################
-- ## RHEL 7.4
-- ###########################################################################
-- Bugzilla Bug #1500499 - Certificate Revocation Reasons not being updated
-  in some cases [rhel-7.4.z] (cfu)
-- Bugzilla Bug #1502527 - CA cert without Subject Key Identifier causes
-  issuance failure [rhel-7.4.z] (ftweedal)
-- Bugzilla Bug #1492560 - ipa-replica-install --setup-kra broken on DL0
-  [rhel-7.4.z] (ftweedal)
-  NOTE: Check-ins for #1492560 all reference the dogtagpki Pagure Issue
-        associated with Bugzilla Bug #1402280 - CA Cloning: Failed to
-        update number range in few cases (which is not yet fully resolved)
+* Tue May 22 2018 Dogtag Team <pki-devel@redhat.com> 10.5.1-12
+- Updated "jss" build and runtime requirements (mharmsen)
+- ##########################################################################
+- # RHEL 7.5:
+- ##########################################################################
+- Bugzilla Bug #1571582 - [MAN] Missing Man pages for tools CMCRequest,
+  CMCResponse, CMCSharedToken (typos) [rhel-7.5.z] (cfu)
+- Bugzilla Bug #1572548 - IPA install with external-CA is failing when
+  FIPS mode enabled. [rhel-7.5.z] (edewata)
+- Bugzilla Bug #1574848 - servlet profileSubmitCMCSimple throws NPE
+  [rhel-7.5.z] (cfu)
+- Bugzilla Bug #1575521 - subsystem -> subsystem SSL handshake issue
+  with TLS_ECDHE_RSA_* on Thales HSM [rhel-7.5.z] (cfu)
+- Bugzilla Bug #1581134 - ECC installation for non CA subsystems needs
+  improvement [rhel-7.5.z] (jmagne)
+- Bugzilla Bug #1581135 - SAN in internal SSL server certificate in
+  pkispawn configuration step [rhel-7.5.z] (cfu)
+- Bugzilla Bug #1581167 - CC: CMC profiles: Some CMC profiles have wrong
+  input class_id [rhel-7.5.z] (cfu)
+- Bugzilla Bug #1581382 - ECDSA Certificates Generated by Certificate System
+  9.3 fail NIST validation test with parameter field. [rhel-7.5.z] (cfu)
+- ##########################################################################
+- # RHCS 9.3:
+- ##########################################################################
+- # Bugzilla Bug #1471303 - Rebase redhat-pki, redhat-pki-theme, pki-core,
+  # and pki-console to 10.5.x in RHCS 9.3
+
+* Mon Apr   9 2018 Dogtag Team <pki-devel@redhat.com> 10.5.1-11
+- ##########################################################################
+- # RHEL 7.5:
+- ##########################################################################
+- Bugzilla Bug #1554726 - Need ECC-specific Enrollment Profiles for
+  standard conformance [rhel-7.5.z] (cfu)
+- Bugzilla Bug #1557880 - [MAN] Missing Man pages for tools
+  CMCRequest, CMCResponse, CMCSharedToken [rhel-7.5.z] (cfu)
+- ##########################################################################
+- # RHCS 9.3:
+- ##########################################################################
+- # Bugzilla Bug #1560233 - libtps does not directly depend on libz
+  # (build failure with nss-3.35) [rhcs-9.3.z] (ftweedal)
+
+* Fri Mar  23 2018 Dogtag Team <pki-devel@redhat.com> 10.5.1-10
+- ##########################################################################
+- # RHEL 7.5:
+- ##########################################################################
+- Bugzilla Bug #1550581 - CMCAuth throws
+  org.mozilla.jss.crypto.TokenException: Unable to insert certificate into
+  temporary database [rhel-7.5.z] (cfu)
+- Bugzilla Bug #1551067 - [MAN] Add --skip-configuration
+  and --skip-installation into pkispawn man page. [rhel-7.5.z] (edewata)
+- Bugzilla Bug #1552241 - Make sslget aware of TLSv1_2 ciphers
+  [rhel-7.5.z] (cheimes, mharmsen)
+- Bugzilla Bug #1553068 - Using a Netmask produces an odd entry
+  in a certifcate [rhel-7.5.z] (ftweedal)
+- Bugzilla Bug #1554726 - Need ECC-specific Enrollment Profiles for
+  standard conformance [rhel-7.5.z] (cfu)
+- Bugzilla Bug #1554727 - Permit additional FIPS ciphers to be enabled
+  by default for RSA . . . [rhel-7.5.z] (mharmsen, cfu)
+- Bugzilla Bug #1557880 - [MAN] Missing Man pages for tools
+  CMCRequest, CMCResponse, CMCSharedToken [rhel-7.5.z] (cfu)
+- Bugzilla Bug #1557883 - Console: Adding ACL from pki-console gives
+  StringIndexOutOfBoundsException [rhel-7.5.z] (ftweedal)
+- Bugzilla Bug #1558919 - Not able to generate certificate request
+  with ECC using pki client-cert-request [rhel-7.5.z] (akahat)
+- ##########################################################################
+- # RHCS 9.3:
+- ##########################################################################
+- # Bugzilla Bug #1560233 - libtps does not directly depend on libz
+  # (build failure with nss-3.35) [rhcs-9.3.z] (ftweedal)
+
+* Mon Feb  19 2018 Dogtag Team <pki-devel@redhat.com> 10.5.1-9
+- ##########################################################################
+- # RHEL 7.5:
+- ##########################################################################
+- # Bugzilla Bug #1473452 - Rebase pki-core to latest upstream 10.5.x release
+  # (RHEL)
+- Bugzilla Bug #1445532 - CC: Audit Events: Update the default audit event
+  set (RHEL) (edewata)
+- Bugzilla Bug #1532867 - Inconsistent key ID encoding (edewata)
+- Bugzilla Bug #1540687 - CC: External OCSP Installation failure with HSM
+  and FIPS (edewata)
+- ##########################################################################
+- # RHCS 9.3:
+- ##########################################################################
+- # Bugzilla Bug #1471303 - Rebase redhat-pki, redhat-pki-theme, pki-core,
+  # and pki-console to 10.5.x in RHCS 9.3
+- # Bugzilla Bug #1404075 - CC: Audit Events: Update the default audit event
+  # set (RHCS) (edewata)
+
+* Mon Feb 12 2018 Dogtag Team <pki-devel@redhat.com> 10.5.1-8
+- ##########################################################################
+- # RHEL 7.5:
+- ##########################################################################
+- # Bugzilla Bug #1473452 - Rebase pki-core to latest upstream 10.5.x release
+  # (RHEL)
+- Bugzilla Bug #1542210 - pki console configurations that involves ldap
+  passwords leave the plain text password in debug logs (jmagne)
+- Bugzilla Bug #1543242 - Regression in lightweight CA key replication
+  (ftweedal)
+- ##########################################################################
+- # RHCS 9.3:
+- ##########################################################################
+- # Bugzilla Bug #1471303 - Rebase redhat-pki, redhat-pki-theme, pki-core,
+  # and pki-console to 10.5.x in RHCS 9.3
+
+* Mon Feb  5 2018 Dogtag Team <pki-devel@redhat.com> 10.5.1-7
+- ##########################################################################
+- # RHEL 7.5:
+- ##########################################################################
+- # Bugzilla Bug #1473452 - Rebase pki-core to latest upstream 10.5.x release
+  # (RHEL)
+- Bugzilla Bug #1445532 - CC: Audit Events: Update the default audit event
+  set (RHEL) (edewata)
+- Bugzilla Bug #1522938 - CC: Missing faillure resumption detection and
+  audit event logging at startup (jmagne)
+- Bugzilla Bug #1523410 -  Unable to have non "pkiuser" owned CA instance
+  (alee)
+- Bugzilla Bug #1525306 - CC: missing CMC request and response record
+  (cfu)
+- Bugzilla Bug #1532933 - Installing subsystems with external CMC
+  certificates in HSM environment shows import error (edewata)
+- Bugzilla Bug #1535797 - ExternalCA: Failures when installed with hsm
+  (edewata)
+- Bugzilla Bug #1539125 - restrict default cipher suite to those ciphers
+  permitted in fips mode (mharmsen)
+- Bugzilla Bug #1539198 - Inconsistent CERT_REQUEST_PROCESSED
+  outcomes. (edewata)
+- Bugzilla Bug #1540440 - CMC: Audit Events needed for failures in
+  SharedToken scenario's (cfu)
+- Bugzilla Bug #1541526 - CMC: Revocation works with an unknown
+  revRequest.issuer (cfu)
+- Bugzilla Bug #1541853 - ProfileService: config values with
+  backslashes have backslashes removed (ftweedal)
+- ##########################################################################
+- # RHCS 9.3:
+- ##########################################################################
+- # Bugzilla Bug #1471303 - Rebase redhat-pki, redhat-pki-theme, pki-core,
+  # and pki-console to 10.5.x in RHCS 9.3
+- # Bugzilla Bug #1404075 - CC: Audit Events: Update the default audit
+  # event set (RHCS) (edewata)
+- # Bugzilla Bug #1501436 - TPS CS.cfg should be reflected with the
+  # changes after an in-place upgrade. (jmagne)
+
+* Tue Jan 23 2018 Dogtag Team <pki-devel@redhat.com> 10.5.1-6
+- Updated jss, nuxwdog, and openssl dependencies
+- ##########################################################################
+- # RHEL 7.5:
+- ##########################################################################
+- Bugzilla Bug #1473452 - Rebase pki-core to latest upstream 10.5.x release
+  (RHEL)
+- Bugzilla Bug #1402280 - CA Cloning: Failed to update number range in
+  few cases (ftweedal)
+- Bugzilla Bug #1428021 - CC: shared token storage and retrieval
+  mechanism (cfu)
+- Bugzilla Bug #1447145 - CMC: cmc.popLinkWitnessRequired=false
+  would cause error (cfu)
+- Bugzilla Bug #1498957 - pkidestroy does not work with nuxwdog
+   (alee)
+- Bugzilla Bug #1520277 - PR_FILE_NOT_FOUND_ERROR during
+  pkispawn (alee)
+- Bugzilla Bug #1520526 - p12 admin certificate is missing when
+  certificate is signed Externally (edewata)
+- Bugzilla Bug #1523410 - Unable to have non "pkiuser" owned CA
+   instance (alee)
+- Bugzilla Bug #1523443 - HAProxy rejects OCSP responses due to
+  missing nextupdate field (ftweedal)
+- Bugzilla Bug #1526881 - Not able to setup CA with ECC (mharmsen)
+- Bugzilla Bug #1532759 - pkispawn seems to be leaving our passwords
+  in several different files after installation completes (alee)
+- ##########################################################################
+- # RHCS 9.3:
+- ##########################################################################
+- # Bugzilla Bug #1471303 - Rebase redhat-pki, redhat-pki-theme, pki-core,
+  # and pki-console to 10.5.x in RHCS 9.3
+
+* Mon Dec 11 2017 Dogtag Team <pki-devel@redhat.com> 10.5.1-5
+- ##########################################################################
+- # RHEL 7.5:
+- ##########################################################################
+- Bugzilla Bug #1473452 - Rebase pki-core to latest upstream 10.5.x release
+  (RHEL)
+- Bugzilla Bug #1466066 - CC: Secure removal of secret data storage
+  (jmagne)
+- Bugzilla Bug #1518096 - ExternalCA: Failures in ExternalCA when tried to
+  setup with CMC signed certificates (cfu)
+- ##########################################################################
+- # RHCS 9.3:
+- ##########################################################################
+- # Bugzilla Bug #1471303 - Rebase redhat-pki, redhat-pki-theme, pki-core, and
+  # pki-console to 10.5.x in RHCS 9.3
+
+* Mon Nov 27 2017 Dogtag Team <pki-devel@redhat.com> 10.5.1-4
+- ##########################################################################
+- # RHEL 7.5:
+- ##########################################################################
+- Bugzilla Bug #1473452 - Rebase pki-core to latest upstream 10.5.x release
+  (RHEL)
+- ##########################################################################
+- # RHCS 9.3:
+- ##########################################################################
+- #Bugzilla Bug #1471303 - Rebase redhat-pki, redhat-pki-theme, pki-core, and
+  #pki-console to 10.5.x in RHCS 9.3
+
+* Tue Nov 14 2017 Troy Dawson <tdawson@redhat.com> - 10.5.1-3
+- dogtagpki Pagure Issue #2853 - Cleanup spec file conditionals
+
+* Wed Nov  8 2017 Dogtag Team <pki-devel@redhat.com> 10.5.1-2
+- Patch applying check-ins since 10.5.1-1
+
+* Thu Nov  2 2017 Dogtag Team <pki-devel@redhat.com> 10.5.1-1
+- ##########################################################################
+- # RHEL 7.5:
+- ##########################################################################
+- Bugzilla Bug #1473452 - Rebase pki-core to latest upstream 10.5.x release
+  (RHEL)
+- ##########################################################################
+- # RHCS 9.3:
+- ##########################################################################
+- #Bugzilla Bug #1471303 - Rebase redhat-pki, redhat-pki-theme, pki-core, and
+  #pki-console to 10.5.x in RHCS 9.3
+
+* Thu Oct 19 2017 Dogtag Team <pki-devel@redhat.com> 10.5.0-1
+- ##########################################################################
+- # RHEL 7.5:
+- ##########################################################################
+- Bugzilla Bug #1473452 - Rebase pki-core to latest upstream 10.5.x release
+  (RHEL)
+- ##########################################################################
+- # RHCS 9.3:
+- ##########################################################################
+- #Bugzilla Bug #1471303 - Rebase redhat-pki, redhat-pki-theme, pki-core, and
+  #pki-console to 10.5.x in RHCS 9.3
 
 * Mon Sep 18 2017 Dogtag Team <pki-devel@redhat.com> 10.4.1-15
-- Bugzilla Bug #1492560 - ipa-replica-install --setup-kra broken on DL0
-  [rhel-7.4.z] (ftweedal)
+- #Bugzilla Bug #1492560 - ipa-replica-install --setup-kra broken on DL0
+  #[rhel-7.4.z] (ftweedal)
 
 * Tue Sep 12 2017 Dogtag Team <pki-devel@redhat.com> 10.4.1-14
-- Require "jss >= 4.4.0-8" as a build and runtime requirement
+- #Require "jss >= 4.4.0-8" as a build and runtime requirement
 - ##########################################################################
-- RHEL 7.4:
+- # RHEL 7.4:
 - ##########################################################################
-- Resolves: rhbz #1486870,1485833,1487509,1490241,1491332
-- Bugzilla Bug #1486870 - Lightweight CA key replication fails (regressions)
-  [RHEL 7.4.z] (ftweedal)
-- Bugzilla Bug #1485833 - Missing CN in user signing cert would cause error
-  in cmc user-signed [rhel-7.4.z] (cfu)
-- Bugzilla Bug #1487509 - pki-server-upgrade fails when upgrading from
-  RHEL 7.1 [rhel-7.4.z] (ftweedal)
-- Bugzilla Bug #1490241 - PKCS12: upgrade to at least AES and SHA2 (FIPS)
-  [rhel-7.4.z] (ftweedal)
-- Bugzilla Bug #1491332 - TPS UI: need to display tokenType and tokenOrigin
-  for token certificates on TPS UI Server [rhel-7.4.z] (edewata)
-- dogtagpki Pagure Issue #2764 - py3: pki.key.archive_encrypted_data:
-  TypeError: ... is not JSON serializable (ftweedal)
+- # Resolves: rhbz #1486870,1485833,1487509,1490241,1491332
+- # Bugzilla Bug #1486870 - Lightweight CA key replication fails (regressions)
+  # [RHEL 7.4.z] (ftweedal)
+- # Bugzilla Bug #1485833 - Missing CN in user signing cert would cause error
+  # in cmc user-signed [rhel-7.4.z] (cfu)
+- # Bugzilla Bug #1487509 - pki-server-upgrade fails when upgrading from
+  # RHEL 7.1 [rhel-7.4.z] (ftweedal)
+- # Bugzilla Bug #1490241 - PKCS12: upgrade to at least AES and SHA2 (FIPS)
+  # [rhel-7.4.z] (ftweedal)
+- # Bugzilla Bug #1491332 - TPS UI: need to display tokenType and tokenOrigin
+  # for token certificates on TPS UI Server [rhel-7.4.z] (edewata)
+- # dogtagpki Pagure Issue #2764 - py3: pki.key.archive_encrypted_data:
+  # TypeError: ... is not JSON serializable (ftweedal)
 - ##########################################################################
-- RHCS 9.2:
+- # RHCS 9.2:
 - ##########################################################################
-- Resolves: rhbz #1486870,1485833,1487509,1490241,1491332,1482729,1462271
-- Bugzilla Bug #1462271 - TPS incorrectly assigns "tokenOrigin" and
-  "tokenType" certificate attribute for recovered certificates. (cfu)
-- Bugzilla Bug #1482729 - TPS UI: need to display tokenType and tokenOrigin
-  for token certificates on TPS UI (edewata)
+- # Resolves: rhbz #1486870,1485833,1487509,1490241,1491332,1482729,1462271
+- # Bugzilla Bug #1462271 - TPS incorrectly assigns "tokenOrigin" and
+  # "tokenType" certificate attribute for recovered certificates. (cfu)
+- # Bugzilla Bug #1482729 - TPS UI: need to display tokenType and tokenOrigin
+  # for token certificates on TPS UI (edewata)
 
 * Mon Aug 21 2017 Dogtag Team <pki-devel@redhat.com> 10.4.1-13
 - Resolves: rhbz #1463350
 - ##########################################################################
-- RHEL 7.4:
+- # RHEL 7.4:
 - ##########################################################################
-- Bugzilla Bug #1463350 - Access banner validation (edewata)
-  [pki-core-server-access-banner-retrieval-validation.patch]
+- # Bugzilla Bug #1463350 - Access banner validation (edewata)
+  # [pki-core-server-access-banner-retrieval-validation.patch]
 
 * Wed Jul 19 2017 Dogtag Team <pki-devel@redhat.com> 10.4.1-12
-- Resolves: rhbz #1472615,1472617,1469447,1463350,1469449,1472619,1464970,1469437,1469439,1469446
+- # Resolves: rhbz #1472615,1472617,1469447,1463350,1469449,1472619,1464970,1469437,1469439,1469446
 - ##########################################################################
-- RHEL 7.4:
+- # RHEL 7.4:
 - ##########################################################################
-- Bugzilla Bug #1472615 - CC: allow CA to process pre-signed CMC non-signing
-  certificate requests (cfu)
-  [PREVIOUS PATCH:  pki-core-beta.patch]
-  [PREVIOUS PATCH:  pki-core-snapshot-4.patch]
-- Bugzilla Bug #1472617 - CMC: cmc.popLinkWitnessRequired=false would cause
-  error (cfu)
-  [PREVIOUS PATCH:  pki-core-post-beta.patch]
-- Bugzilla Bug #1469447 - CC: CMC: check HTTPS client authentication cert
-  against CMC signer (cfu)
-  [PREVIOUS PATCH:  pki-core-CMC-check-HTTPS-client-authentication-cert.patch]
-- Bugzilla Bug #1463350 - Access banner validation (edewata)
-  [pki-core-server-access-banner-validation.patch]
-- Bugzilla Bug #1469449 - CC: allow CA to process pre-signed CMC renewal
-  non-signing cert requests (cfu)
-  [PREVIOUS PATCH:  pki-core-snapshot-1.patch]
-  [pki-core-pre-signed-CMC-renewal-UniqueKeyConstraint.patch]
-- Bugzilla Bug #1472619 - Platform Dependent Python Import (mharmsen)
-  [pki-core-platform-dependent-python-import.patch]
-- Bugzilla Bug #1464970 - CC: CMC: replace id-cmc-statusInfo with
-  id-cmc-statusInfoV2 (cfu)
-  [pki-core-CMC-id-cmc-statusInfoV2.patch]
-- Bugzilla Bug #1469437 - subsystem-cert-update command lacks --cert option
-  (dmoluguw)
-  [pki-core-subsystem-cert-update-CLI-cert-option.patch]
-- Bugzilla Bug #1469439 - Fix Key Changeover with HSM to support SCP03
-  (jmagne)
-  [pki-core-HSM-key-changeover-SCP03-support.patch]
-- Bugzilla Bug #1469446 - CC: need CMC enrollment profiles for system
-  certificates (cfu)
-  [pki-core-system-cert-CMC-enroll-profile.patch]
+- # Bugzilla Bug #1472615 - CC: allow CA to process pre-signed CMC non-signing
+  # certificate requests (cfu)
+  # [PREVIOUS PATCH:  pki-core-beta.patch]
+  # [PREVIOUS PATCH:  pki-core-snapshot-4.patch]
+- # Bugzilla Bug #1472617 - CMC: cmc.popLinkWitnessRequired=false would cause
+  # error (cfu)
+  # [PREVIOUS PATCH:  pki-core-post-beta.patch]
+- # Bugzilla Bug #1469447 - CC: CMC: check HTTPS client authentication cert
+  # against CMC signer (cfu)
+  # [PREVIOUS PATCH:  pki-core-CMC-check-HTTPS-client-authentication-cert.patch]
+- # Bugzilla Bug #1463350 - Access banner validation (edewata)
+  # [pki-core-server-access-banner-validation.patch]
+- # Bugzilla Bug #1469449 - CC: allow CA to process pre-signed CMC renewal
+  # non-signing cert requests (cfu)
+  # [PREVIOUS PATCH:  pki-core-snapshot-1.patch]
+  # [pki-core-pre-signed-CMC-renewal-UniqueKeyConstraint.patch]
+- # Bugzilla Bug #1472619 - Platform Dependent Python Import (mharmsen)
+  # [pki-core-platform-dependent-python-import.patch]
+- # Bugzilla Bug #1464970 - CC: CMC: replace id-cmc-statusInfo with
+  # id-cmc-statusInfoV2 (cfu)
+  # [pki-core-CMC-id-cmc-statusInfoV2.patch]
+- # Bugzilla Bug #1469437 - subsystem-cert-update command lacks --cert option
+  # (dmoluguw)
+  # [pki-core-subsystem-cert-update-CLI-cert-option.patch]
+- # Bugzilla Bug #1469439 - Fix Key Changeover with HSM to support SCP03
+  # (jmagne)
+  # [pki-core-HSM-key-changeover-SCP03-support.patch]
+- # Bugzilla Bug #1469446 - CC: need CMC enrollment profiles for system
+  # certificates (cfu)
+  # [pki-core-system-cert-CMC-enroll-profile.patch]
 
 * Mon Jul 17 2017 Dogtag Team <pki-devel@redhat.com> 10.4.1-11
-- Resolves: rhbz #1469432
+- # Resolves: rhbz #1469432
 - ##########################################################################
-- RHEL 7.4:
+- # RHEL 7.4:
 - ##########################################################################
-- Bugzilla Bug #1469432 - CMC plugin default change
-- Resolves CVE-2017-7537
-- Fixes BZ #1470948
+- # Bugzilla Bug #1469432 - CMC plugin default change
+- # Resolves CVE-2017-7537
+- # Fixes BZ #1470948
 
 * Mon Jun 19 2017 Dogtag Team <pki-devel@redhat.com> 10.4.1-10
 - ##########################################################################
-- RHEL 7.4:
+- # RHEL 7.4:
 - ##########################################################################
 - Bugzilla Bug #1458043 - Key recovery on token fails with
   invalid public key error on KRA (alee)
@@ -1703,7 +1725,7 @@ fi
 
 * Mon Jun 12 2017 Dogtag Team <pki-devel@redhat.com> 10.4.1-9
 - ##########################################################################
-- RHEL 7.4:
+- # RHEL 7.4:
 - ##########################################################################
 - Bugzilla Bug #1393633 - Creating symmetric key (sharedSecret)
   using tkstool is failing when RHEL 7.3 is in FIPS mode. (jmagne)
@@ -1722,7 +1744,7 @@ fi
 - Require "selinux-policy-targeted >= 3.13.1-159" as a runtime requirement
 - Require "tomcatjss >= 7.2.1-4" as a build and runtime requirement
 - ##########################################################################
-- RHEL 7.4:
+- # RHEL 7.4:
 - ##########################################################################
 - Bugzilla Bug #1400149 - pkispawn fails to create CA subsystem on FIPS
   enabled system (edewata)
@@ -1742,13 +1764,13 @@ fi
 - Bugzilla Bug #1458429 - client-cert-import --ca-cert should
   import CA cert with trust bits "CT,C,C" (edewata)
 - ##########################################################################
-- RHCS 9.2:
+- # RHCS 9.2:
 - ##########################################################################
 - Bugzilla Bug #1274086 - [RFE] Add SCP03 support (RHCS) (jmagne)
 
 * Tue May 30 2017 Dogtag Team <pki-devel@redhat.com> 10.4.1-7
 - ##########################################################################
-- RHEL 7.4:
+- # RHEL 7.4:
 - ##########################################################################
 - Bugzilla Bug #1393633 - Creating symmetric key (sharedSecret)
   using tkstool is failing when RHEL 7.3 is in FIPS mode. (jmagne)
@@ -1767,7 +1789,7 @@ fi
 
 * Mon May 22 2017 Dogtag Team <pki-devel@redhat.com> 10.4.1-5
 - ##########################################################################
-- RHEL 7.4:
+- # RHEL 7.4:
 - ##########################################################################
 - Bugzilla Bug #1419761 - CC: allow CA to process pre-signed CMC renewal
   non-signing cert requests (cfu)
@@ -1787,7 +1809,7 @@ fi
 
 * Tue May  9 2017 Dogtag Team <pki-devel@redhat.com> 10.4.1-4
 - ##########################################################################
-- RHEL 7.4:
+- # RHEL 7.4:
 - ##########################################################################
 - Bugzilla Bug #1386303 - cannot extract generated private key from KRA when
   HSM is used. (alee)
@@ -1802,13 +1824,13 @@ fi
   thales hsm (alee)
 - Updated "jss" build and runtime requirements (mharmsen)
 - ##########################################################################
-- RHCS 9.2:
+- # RHCS 9.2:
 - ##########################################################################
 - Bugzilla Bug #1274086 - [RFE] Add SCP03 support (RHCS) (jmagne)
 
 * Mon May  1 2017 Dogtag Team <pki-devel@redhat.com> 10.4.1-3
 - ############################################################################
-- RHEL 7.4:
+- # RHEL 7.4:
 - ############################################################################
 - Bugzilla Bug #1303683 - dogtag should support GSSAPI based auth in
   conjuction with FreeIPA (ftweedal)
@@ -1825,14 +1847,14 @@ fi
   pki CLI terminates SSL connection (edewata)
 - Bugzilla Bug #1446875 - Session timeout for PKI console (RHEL) (edewata)
 - ############################################################################
-- RHCS 9.2:
+- # RHCS 9.2:
 - ############################################################################
 - Bugzilla Bug #1404480 - CC: Crypto Operation (AES Encryption/Decryption)
   (RHCS) (alee)
 
 * Mon Apr 17 2017 Dogtag Team <pki-devel@redhat.com> 10.4.1-2
 - ############################################################################
-- RHEL 7.4:
+- # RHEL 7.4:
 - ############################################################################
 - Bugzilla Bug #1282504 - Installing pki-server in container reports
   scriptlet failed, exit status 1 (jpazdziora)
@@ -1845,12 +1867,12 @@ fi
 - Bugzilla Bug #1437602 - non-CA cli looks for CA in the instance during a
   request (edewata)
 - ############################################################################
-- RHCS 9.2:
+- # RHCS 9.2:
 - ############################################################################
 - Bugzilla Bug #1274086 - [RFE] Add SCP03 support
   for sc 7 g & d cards (RHCS) (jmagne)
 - ############################################################################
-- Common Criteria
+- # Common Criteria
 - ############################################################################
 - Bugzilla Bug #1404080 - CC: add audit event: various SSL/TLS failures
   (edewata)
@@ -1869,13 +1891,13 @@ fi
 - Bugzilla Bug #1394315 - Rebase redhat-pki, redhat-pki-theme, pki-core, and
   pki-console to 10.4.x
 - ############################################################################
-- RHEL 7.4:
+- # RHEL 7.4:
 - ############################################################################
 - ############################################################################
-- RHCS 9.2:
+- # RHCS 9.2:
 - ############################################################################
 - ############################################################################
-- Common Criteria
+- # Common Criteria
 - ############################################################################
 - Bugzilla Bug #1419734 - CC: CMC: id-cmc-identityProofV2 feature
   implementation (cfu)
@@ -1894,7 +1916,7 @@ fi
 - Bugzilla Bug #1394315 - Rebase redhat-pki, redhat-pki-theme, pki-core, and
   pki-console to 10.4.x
 - ############################################################################
-- RHEL 7.4:
+- # RHEL 7.4:
 - ############################################################################
 - Bugzilla Bug #1222557 - ECDSA Certificates Generated by Certificate System
   8.1 fail NIST validation test with parameter field. (cfu)
@@ -1958,7 +1980,7 @@ fi
 - Bugzilla Bug #1413136 - Problem with default AJP hostname in IPv6
   environment. (edewata)
 - ############################################################################
-- RHCS 9.2:
+- # RHCS 9.2:
 - ############################################################################
 - Bugzilla Bug #1248553 - TPS Enrollment always goes to "ca1 (cfu)
 - Bugzilla Bug #1274086 - [RFE] Add SCP03 support (RHCS) (jmagne)
@@ -2955,7 +2977,7 @@ fi
        to be open in the FW (alee)
 - 'pki-silent'
 
-* Wed Aug 10 2011 Matthew Harmsen <mharmsen@redhat.com> 9.0.12
+* Wed Aug 10 2011 Matthew Harmsen <mharmsen@redhat.com> 9.0.11-1
 - 'pki-setup'
 -      Bugzilla Bug #689909 - Dogtag installation under IPA takes too much
        time - remove the inefficient sleeps (alee)
