@@ -66,7 +66,7 @@
 Name:             pki-core
 %if 0%{?rhel}
 Version:                10.5.1
-%define redhat_release  13.1
+%define redhat_release  14
 %define redhat_stage    0
 #%define default_release %{redhat_release}.%{redhat_stage}
 %define default_release %{redhat_release}
@@ -168,11 +168,11 @@ BuildRequires:    python-ldap
 BuildRequires:    junit
 BuildRequires:    jpackage-utils >= 0:1.7.5-10
 %if 0%{?rhel} && 0%{?rhel} <= 7
-BuildRequires:    jss >= 4.4.0-12
-BuildRequires:    tomcatjss >= 7.2.1-4
+BuildRequires:    jss >= 4.4.0-13
+BuildRequires:    tomcatjss >= 7.2.1-7
 %else
-BuildRequires:    jss >= 4.4.2-10
-BuildRequires:    tomcatjss >= 7.2.3
+BuildRequires:    jss >= 4.4.4-3
+BuildRequires:    tomcatjss >= 7.2.4-3
 %endif
 BuildRequires:    systemd-units
 
@@ -219,6 +219,7 @@ Patch7:           pki-core-10.5.1-batch-1.0.patch
 Patch8:           pki-core-10.5.1-batch-1.1.patch
 Patch9:           pki-core-10.5.1-batch-2.0.patch
 Patch10:          pki-core-10.5.1-batch-2.1.patch
+Patch11:          pki-core-10.5.1-batch-3.0.patch
 
 # Obtain version phase number (e. g. - used by "alpha", "beta", etc.)
 #
@@ -319,9 +320,9 @@ Group:            System Environment/Libraries
 Requires:         java-1.8.0-openjdk-headless
 Requires:         jpackage-utils >= 0:1.7.5-10
 %if 0%{?rhel} && 0%{?rhel} <= 7
-Requires:         jss >= 4.4.0-12
+Requires:         jss >= 4.4.0-13
 %else
-Requires:         jss >= 4.4.2-10
+Requires:         jss >= 4.4.4-3
 %endif
 Requires:         nss >= 3.28.3
 
@@ -402,9 +403,9 @@ Requires:         slf4j-jdk14
 Requires:         javassist
 Requires:         jpackage-utils >= 0:1.7.5-10
 %if 0%{?rhel} && 0%{?rhel} <= 7
-Requires:         jss >= 4.4.0-12
+Requires:         jss >= 4.4.0-13
 %else
-Requires:         jss >= 4.4.2-10
+Requires:         jss >= 4.4.4-3
 %endif
 Requires:         ldapjdk >= 4.19-5
 Requires:         pki-base = %{version}-%{release}
@@ -558,9 +559,9 @@ Requires(preun):  systemd-units
 Requires(postun): systemd-units
 Requires(pre):    shadow-utils
 %if 0%{?rhel} && 0%{?rhel} <= 7
-Requires:         tomcatjss >= 7.2.1-4
+Requires:         tomcatjss >= 7.2.1-7
 %else
-Requires:         tomcatjss >= 7.2.3
+Requires:         tomcatjss >= 7.2.4-3
 %endif
 
 %if 0%{?rhel} && 0%{?rhel} <= 7
@@ -830,6 +831,7 @@ This package is a part of the PKI Core used by the Certificate System.
 %patch8 -p1
 %patch9 -p1
 %patch10 -p1
+%patch11 -p1
 
 %clean
 %{__rm} -rf %{buildroot}
@@ -1368,6 +1370,31 @@ fi
 %endif # %{with server}
 
 %changelog
+* Mon Jul  2 2018 Dogtag Team <pki-devel@redhat.com> 10.5.1-14
+- Updated "jss" build and runtime requirements (mharmsen)
+- Updated "tomcatjss" build and runtime requirements (mharmsen)
+- ##########################################################################
+- # RHEL 7.5:
+- ##########################################################################
+- Bugzilla Bug #1574848 - servlet profileSubmitCMCSimple throws NPE
+  [rhel-7.5.z] (cfu)
+- Bugzilla Bug #1593585 - Need proper default subjectDN for CMC request
+  authenticated through SharedToken [rhel-7.5.z] (cfu)
+- Bugzilla Bug #1594128 - CMC: Audit Events needed for failures in
+  SharedToken scenario's [rhel-7.5.z] (cfu)
+- Bugzilla Bug #1595606 - AuditVerify failure due to line breaks
+  [rhel-7.5.z] (cfu)
+- Bugzilla Bug #1596525 - Address ECC profile overrides [rhel-7.5.z] (cfu)
+- Bugzilla Bug #1596551 - X500Name.directoryStringEncodingOrder overridden
+  by CSR encoding [rhel-7.5.z] (cfu)
+- Bugzilla Bug #1553068 - Using a Netmask produces an odd entry in a
+  certifcate [rhel-7.5.z] (ftweedal)
+- ##########################################################################
+- # RHCS 9.3:
+- ##########################################################################
+- # Bugzilla Bug #1471303 - Rebase redhat-pki, redhat-pki-theme, pki-core,
+  # and pki-console to 10.5.x in RHCS 9.3
+
 * Sat Jun  9 2018 Dogtag Team <pki-devel@redhat.com> 10.5.1-13.1
 - Rebuild due to build system database problem
 
@@ -1422,7 +1449,7 @@ fi
 - # Bugzilla Bug #1471303 - Rebase redhat-pki, redhat-pki-theme, pki-core,
   # and pki-console to 10.5.x in RHCS 9.3
 
-* Mon Apr   9 2018 Dogtag Team <pki-devel@redhat.com> 10.5.1-11
+* Mon Apr  9 2018 Dogtag Team <pki-devel@redhat.com> 10.5.1-11
 - ##########################################################################
 - # RHEL 7.5:
 - ##########################################################################
