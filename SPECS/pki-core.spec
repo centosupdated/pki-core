@@ -66,12 +66,12 @@
 Name:             pki-core
 %if 0%{?rhel}
 Version:                10.5.1
-%define redhat_release  14
+%define redhat_release  15
 %define redhat_stage    0
 #%define default_release %{redhat_release}.%{redhat_stage}
 %define default_release %{redhat_release}
 %else
-Version:                10.5.9
+Version:                10.5.12
 %define fedora_release  1
 %define fedora_stage    0
 #%define default_release %{fedora_release}.%{fedora_stage}
@@ -220,6 +220,7 @@ Patch8:           pki-core-10.5.1-batch-1.1.patch
 Patch9:           pki-core-10.5.1-batch-2.0.patch
 Patch10:          pki-core-10.5.1-batch-2.1.patch
 Patch11:          pki-core-10.5.1-batch-3.0.patch
+Patch12:          pki-core-10.5.1-batch-4.0.patch
 
 # Obtain version phase number (e. g. - used by "alpha", "beta", etc.)
 #
@@ -832,6 +833,7 @@ This package is a part of the PKI Core used by the Certificate System.
 %patch9 -p1
 %patch10 -p1
 %patch11 -p1
+%patch12 -p1
 
 %clean
 %{__rm} -rf %{buildroot}
@@ -1370,6 +1372,31 @@ fi
 %endif # %{with server}
 
 %changelog
+* Mon Aug 13 2018 Dogtag Team <pki-devel@redhat.com> 10.5.1-15
+- ##########################################################################
+- # RHEL 7.5:
+- ##########################################################################
+- Bugzilla Bug #1600905 - pki console configurations that involves ldap
+  passwords leave the plain text password in signed audit logs
+  [rhel-7.5.z] (cfu)
+- Bugzilla Bug #1611245 - Certificate generation happens with partial
+  attributes in CMCRequest file [rhel-7.5.z] (cfu)
+- Bugzilla Bug #1611250 - Better understanding of
+  NSS_USE_DECODED_CKA_EC_POINT for ECC [rhel-7.5.z] (cfu)
+- Bugzilla Bug #1612880 - CMC Revocations throws exception with
+  same reqIssuer & certissuer [rhel-7.5.z] (cfu)
+- Bugzilla Bug #1614837 - ipa-replica-install --setup-kra broken on
+  DL0 with latest version [rhel-7.5.z] (abokovoy)
+- Bugzilla Bug #1614839 - CC: Enable all config audit events
+  [rhel-7.5.z] (cfu)
+- Bugzilla Bug #1615266 - ECC keys not supported for signing audit
+  logs [rhel-7.5.z] (cfu)
+- ##########################################################################
+- # RHCS 9.3:
+- ##########################################################################
+- # Bugzilla Bug #1539933 - keyGen fails when only Identity
+  # certificate exists. [rhcs-9.3.z] (jmagne)
+
 * Mon Jul  2 2018 Dogtag Team <pki-devel@redhat.com> 10.5.1-14
 - Updated "jss" build and runtime requirements (mharmsen)
 - Updated "tomcatjss" build and runtime requirements (mharmsen)
