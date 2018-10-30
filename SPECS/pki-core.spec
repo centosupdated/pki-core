@@ -13,7 +13,7 @@
 %global package_rhel_packages 1
 # Package RHCS-specific RPMS Only
 %global package_rhcs_packages 0
-%define pki_core_rhel_version 10.5.1
+%define pki_core_rhel_version 10.5.9
 %else
 # 0%{?fedora}
 # Fedora always packages all RPMS
@@ -65,8 +65,8 @@
 
 Name:             pki-core
 %if 0%{?rhel}
-Version:                10.5.1
-%define redhat_release  15
+Version:                10.5.9
+%define redhat_release  6
 %define redhat_stage    0
 #%define default_release %{redhat_release}.%{redhat_stage}
 %define default_release %{redhat_release}
@@ -110,9 +110,9 @@ BuildRequires:    nspr-devel
 BuildRequires:    nss-devel >= 3.28.3
 
 %if 0%{?rhel} && 0%{?rhel} <= 7
-BuildRequires:    nuxwdog-client-java >= 1.0.3-7
+BuildRequires:    nuxwdog-client-java >= 1.0.3-8
 %else
-BuildRequires:    nuxwdog-client-java >= 1.0.3-13
+BuildRequires:    nuxwdog-client-java >= 1.0.3-14
 %endif
 
 BuildRequires:    openldap-devel
@@ -167,11 +167,10 @@ BuildRequires:    policycoreutils-python-utils
 BuildRequires:    python-ldap
 BuildRequires:    junit
 BuildRequires:    jpackage-utils >= 0:1.7.5-10
+BuildRequires:    jss >= 4.4.4-3
 %if 0%{?rhel} && 0%{?rhel} <= 7
-BuildRequires:    jss >= 4.4.0-13
 BuildRequires:    tomcatjss >= 7.2.1-7
 %else
-BuildRequires:    jss >= 4.4.4-3
 BuildRequires:    tomcatjss >= 7.2.4-3
 %endif
 BuildRequires:    systemd-units
@@ -208,19 +207,10 @@ Source0:          http://pki.fedoraproject.org/pki/sources/%{name}/%{version}/%{
 Source0:          http://pki.fedoraproject.org/pki/sources/%{name}/%{version}/%{release}/%{name}-%{version}%{?prerel}.tar.gz
 %endif
 
-Patch0:           pki-core-10.5.1-alpha.patch
-Patch1:           pki-core-10.5.1-beta.patch
-Patch2:           pki-core-10.5.1-snapshot-1.patch
-Patch3:           pki-core-10.5.1-snapshot-2.patch
-Patch4:           pki-core-10.5.1-snapshot-3.patch
-Patch5:           pki-core-10.5.1-snapshot-4.patch
-Patch6:           pki-core-10.5.1-snapshot-5.patch
-Patch7:           pki-core-10.5.1-batch-1.0.patch
-Patch8:           pki-core-10.5.1-batch-1.1.patch
-Patch9:           pki-core-10.5.1-batch-2.0.patch
-Patch10:          pki-core-10.5.1-batch-2.1.patch
-Patch11:          pki-core-10.5.1-batch-3.0.patch
-Patch12:          pki-core-10.5.1-batch-4.0.patch
+Patch0:           pki-core-10.5.9-alpha.patch
+Patch1:           pki-core-10.5.9-beta.patch
+Patch2:           pki-core-nsds5replicaLastInitStatus-format.patch
+Patch3:           pki-core-10.5.9-snapshot-1.patch
 
 # Obtain version phase number (e. g. - used by "alpha", "beta", etc.)
 #
@@ -320,11 +310,7 @@ Group:            System Environment/Libraries
 
 Requires:         java-1.8.0-openjdk-headless
 Requires:         jpackage-utils >= 0:1.7.5-10
-%if 0%{?rhel} && 0%{?rhel} <= 7
-Requires:         jss >= 4.4.0-13
-%else
 Requires:         jss >= 4.4.4-3
-%endif
 Requires:         nss >= 3.28.3
 
 Provides:         symkey = %{version}-%{release}
@@ -403,11 +389,7 @@ Requires:         slf4j-jdk14
 %endif
 Requires:         javassist
 Requires:         jpackage-utils >= 0:1.7.5-10
-%if 0%{?rhel} && 0%{?rhel} <= 7
-Requires:         jss >= 4.4.0-13
-%else
 Requires:         jss >= 4.4.4-3
-%endif
 Requires:         ldapjdk >= 4.19-5
 Requires:         pki-base = %{version}-%{release}
 
@@ -518,9 +500,9 @@ Requires:         hostname
 Requires:         net-tools
 
 %if 0%{?rhel} && 0%{?rhel} <= 7
-Requires:    nuxwdog-client-java >= 1.0.3-7
+Requires:    nuxwdog-client-java >= 1.0.3-8
 %else
-Requires:    nuxwdog-client-java >= 1.0.3-13
+Requires:    nuxwdog-client-java >= 1.0.3-14
 %endif
 
 Requires:         policycoreutils
@@ -825,15 +807,6 @@ This package is a part of the PKI Core used by the Certificate System.
 %patch1 -p1
 %patch2 -p1
 %patch3 -p1
-%patch4 -p1
-%patch5 -p1
-%patch6 -p1
-%patch7 -p1
-%patch8 -p1
-%patch9 -p1
-%patch10 -p1
-%patch11 -p1
-%patch12 -p1
 
 %clean
 %{__rm} -rf %{buildroot}
@@ -1372,55 +1345,99 @@ fi
 %endif # %{with server}
 
 %changelog
-* Mon Aug 13 2018 Dogtag Team <pki-devel@redhat.com> 10.5.1-15
+* Tue Aug 21 2018 Dogtag Team <pki-devel@redhat.com> 10.5.9-6
+- Updated nuxwdog dependencies
 - ##########################################################################
-- # RHEL 7.5:
+- # RHEL 7.6:
 - ##########################################################################
-- Bugzilla Bug #1600905 - pki console configurations that involves ldap
-  passwords leave the plain text password in signed audit logs
-  [rhel-7.5.z] (cfu)
-- Bugzilla Bug #1611245 - Certificate generation happens with partial
-  attributes in CMCRequest file [rhel-7.5.z] (cfu)
-- Bugzilla Bug #1611250 - Better understanding of
-  NSS_USE_DECODED_CKA_EC_POINT for ECC [rhel-7.5.z] (cfu)
-- Bugzilla Bug #1612880 - CMC Revocations throws exception with
-  same reqIssuer & certissuer [rhel-7.5.z] (cfu)
-- Bugzilla Bug #1614837 - ipa-replica-install --setup-kra broken on
-  DL0 with latest version [rhel-7.5.z] (abokovoy)
-- Bugzilla Bug #1614839 - CC: Enable all config audit events
-  [rhel-7.5.z] (cfu)
-- Bugzilla Bug #1615266 - ECC keys not supported for signing audit
-  logs [rhel-7.5.z] (cfu)
+- Bugzilla Bug #673182 - ECC keys not supported for signing
+  audit logs (cfu)
+- Bugzilla Bug #1593805 - Better understanding of
+  NSS_USE_DECODED_CKA_EC_POINT for ECC (cfu)
+- Bugzilla Bug #1601071 - Certificate generation happens with
+  partial attributes in CMCRequest file (cfu)
+- Bugzilla Bug #1601569 - CC: Enable all config audit events
+  (cfu)
+- Bugzilla Bug #1608375 - CMC Revocations throws exception
+  with same reqIssuer & certissuer (cfu)
 - ##########################################################################
-- # RHCS 9.3:
+- # RHCS 9.4:
 - ##########################################################################
-- # Bugzilla Bug #1539933 - keyGen fails when only Identity
-  # certificate exists. [rhcs-9.3.z] (jmagne)
+- # Bugzilla Bug #1557570 - Re-base pki-core from 10.5.1 to
+  # latest upstream 10.5.x (RHCS) (mharmsen)
 
-* Mon Jul  2 2018 Dogtag Team <pki-devel@redhat.com> 10.5.1-14
-- Updated "jss" build and runtime requirements (mharmsen)
-- Updated "tomcatjss" build and runtime requirements (mharmsen)
+* Thu Aug  9 2018 Dogtag Team <pki-devel@redhat.com> 10.5.9-5
 - ##########################################################################
-- # RHEL 7.5:
+- # RHEL 7.6:
 - ##########################################################################
-- Bugzilla Bug #1574848 - servlet profileSubmitCMCSimple throws NPE
-  [rhel-7.5.z] (cfu)
-- Bugzilla Bug #1593585 - Need proper default subjectDN for CMC request
-  authenticated through SharedToken [rhel-7.5.z] (cfu)
-- Bugzilla Bug #1594128 - CMC: Audit Events needed for failures in
-  SharedToken scenario's [rhel-7.5.z] (cfu)
-- Bugzilla Bug #1595606 - AuditVerify failure due to line breaks
-  [rhel-7.5.z] (cfu)
-- Bugzilla Bug #1596525 - Address ECC profile overrides [rhel-7.5.z] (cfu)
-- Bugzilla Bug #1596551 - X500Name.directoryStringEncodingOrder overridden
-  by CSR encoding [rhel-7.5.z] (cfu)
-- Bugzilla Bug #1553068 - Using a Netmask produces an odd entry in a
-  certifcate [rhel-7.5.z] (ftweedal)
+- Bugzilla Bug #1596629 - ipa-replica-install --setup-kra broken on DL0
+  with latest version (abokovoy)
 - ##########################################################################
-- # RHCS 9.3:
+- # RHCS 9.4:
 - ##########################################################################
-- # Bugzilla Bug #1471303 - Rebase redhat-pki, redhat-pki-theme, pki-core,
-  # and pki-console to 10.5.x in RHCS 9.3
+- # Bugzilla Bug #1557570 - Re-base pki-core from 10.5.1 to
+  # latest upstream 10.5.x (RHCS) (mharmsen)
+
+* Tue Jul 31 2018 Dogtag Team <pki-devel@redhat.com> 10.5.9-4
+- ##########################################################################
+- # RHEL 7.6:
+- ##########################################################################
+- Bugzilla Bug #1548203 - pki console configurations that involves ldap
+  passwords leave the plain text password in signed audit logs (cfu)
+- ##########################################################################
+- # RHCS 9.4:
+- ##########################################################################
+- # Bugzilla Bug #1494591 - keyGen fails when only Identity
+  # certificate exists (jmagne)
+
+* Mon Jul 23 2018 Dogtag Team <pki-devel@redhat.com> 10.5.9-3
+- Re-spin alpha builds
+
+* Thu Jul  5 2018 Dogtag Team <pki-devel@redhat.com> 10.5.9-2
+- ##########################################################################
+- # RHEL 7.6:
+- ##########################################################################
+- Bugzilla Bug #1471935 - X500Name.directoryStringEncodingOrder overridden
+  by CSR encoding (cfu)
+- Bugzilla Bug #1538311 - Using a Netmask produces an odd entry in a
+  certificate (ftweedal)
+- Bugzilla Bug #1540440 - CMC: Audit Events needed for failures in
+  SharedToken scenario's (cfu)
+- Bugzilla Bug #1550742 - Address ECC profile overrides (cfu)
+- Bugzilla Bug #1562841 - servlet profileSubmitCMCSimple throws NPE (cfu)
+- Bugzilla Bug #1572432 - AuditVerify failure due to line breaks (cfu)
+- Bugzilla Bug #1592961 - Need proper default subjectDN for CMC request
+  authenticated through SharedToken (cfu)
+- ##########################################################################
+- # RHCS 9.4:
+- ##########################################################################
+- # Bugzilla Bug #1557570 - Re-base pki-core from 10.5.1 to
+  # latest upstream 10.5.x (RHCS) (mharmsen)
+
+* Mon Jun 11 2018 Dogtag Team <pki-devel@redhat.com> 10.5.9-1
+- ##########################################################################
+- # RHEL 7.6:
+- ##########################################################################
+- Bugzilla Bug #1538311 - Using a Netmask produces an odd
+  entry in a certifcate (ftweedal)
+- Bugzilla Bug #1544843 - ExternalCA: Installation failed during
+  csr generation with ecc (rrelyea, gkapoor)
+- Bugzilla Bug #1557569 - Re-base pki-core from 10.5.1 to latest
+  upstream 10.5.x (RHEL) (mharmsen)
+- Bugzilla Bug #1580394 - CMC CRMF requests result in
+  InvalidKeyFormatException when signing algorithm is ECC (cfu)
+- Bugzilla Bug #1580527 - CVE-2018-1080 pki-core: Mishandled
+  ACL configuration in AAclAuthz.java reverses rules that allow
+  and deny access (ftweedal, cfu)
+- Bugzilla Bug #1585866 - CRMFPopClient tool - should allow
+  option to do no key archival (cfu)
+- Bugzilla Bug #1588655 - Cert validation for installation with
+  external CA cert (edewata)
+- ##########################################################################
+- # RHCS 9.4:
+- ##########################################################################
+- # Bugzilla Bug #1557570 - Re-base pki-core from 10.5.1 to
+  # latest upstream 10.5.x (RHCS) (mharmsen)
 
 * Sat Jun  9 2018 Dogtag Team <pki-devel@redhat.com> 10.5.1-13.1
 - Rebuild due to build system database problem
