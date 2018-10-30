@@ -1,105 +1,7 @@
-From a44118f657f570493bbcc7af4ed347f638031905 Mon Sep 17 00:00:00 2001
-From: Christina Fu <cfu@redhat.com>
-Date: Thu, 12 Jul 2018 10:24:33 -0700
-Subject: [PATCH 1/9] Bugzilla 1548203 LDAP password from console update in
- audit
-
-This patch replace ldap passwords with "(sensitive)" in audit log.
-
-fixes https://bugzilla.redhat.com/show_bug.cgi?id=1548203
-
-Change-Id: I6271ec1da4164f731dd3a61534b0e511097a845a
-(cherry picked from commit cf9c23a842000755d872202777b0a280bda7f1a1)
----
- .../server/cms/src/com/netscape/cms/servlet/admin/AdminServlet.java | 6 +++++-
- 1 file changed, 5 insertions(+), 1 deletion(-)
-
-diff --git a/base/server/cms/src/com/netscape/cms/servlet/admin/AdminServlet.java b/base/server/cms/src/com/netscape/cms/servlet/admin/AdminServlet.java
-index 769e8e4..2b8cec7 100644
---- a/base/server/cms/src/com/netscape/cms/servlet/admin/AdminServlet.java
-+++ b/base/server/cms/src/com/netscape/cms/servlet/admin/AdminServlet.java
-@@ -991,7 +991,11 @@ public class AdminServlet extends HttpServlet {
-             if (name.equals(Constants.OP_TYPE)) continue;
-             if (name.equals(Constants.RS_ID)) continue;
- 
--            String value = req.getParameter(name);
-+            String value = null;
-+            if (name.equalsIgnoreCase("PASSWORD_CACHE_ADD"))
-+                value = "(sensitive)";
-+            else
-+                value = req.getParameter(name);
-             params.put(name, value);
-         }
- 
--- 
-1.8.3.1
-
-
-From 3210233343ae0d837855ac35884ea0d74450dc01 Mon Sep 17 00:00:00 2001
-From: Jack Magne <jmagne@redhat.com>
-Date: Mon, 15 Jan 2018 13:59:33 -0800
-Subject: [PATCH 2/9] Test fix for TPS server side key gen for only identity
- cert problem.
-
-Change-Id: I15fc1b8a3fa92568aca853f0e89b9e87bbad463d
-(cherry picked from commit c87d7820f7b1af97134197a23543e9fc4be1aa39)
-(cherry picked from commit c1314749b7b3a2a6647aadd6945186833e539da8)
----
- .../server/tps/cms/TKSRemoteRequestHandler.java    | 26 +++++++++++++++++-----
- 1 file changed, 21 insertions(+), 5 deletions(-)
-
-diff --git a/base/tps/src/org/dogtagpki/server/tps/cms/TKSRemoteRequestHandler.java b/base/tps/src/org/dogtagpki/server/tps/cms/TKSRemoteRequestHandler.java
-index 65d0ed0..8155f90 100644
---- a/base/tps/src/org/dogtagpki/server/tps/cms/TKSRemoteRequestHandler.java
-+++ b/base/tps/src/org/dogtagpki/server/tps/cms/TKSRemoteRequestHandler.java
-@@ -103,7 +103,8 @@ public class TKSRemoteRequestHandler extends RemoteRequestHandler
-             String tokenType)
-             throws EBaseException {
- 
--        CMS.debug("TKSRemoteRequestHandler: computeSessionKey(): begins.");
-+        String method = "TKSRemoteRequestHandler: computeSessionKey(): ";
-+        CMS.debug(method + " begins.");
-         if (cuid == null || kdd == null || keyInfo == null || card_challenge == null
-                 || card_cryptogram == null || host_challenge == null) {
-             throw new EBaseException("TKSRemoteRequestHandler: computeSessionKey(): input parameter null.");
-@@ -111,10 +112,25 @@ public class TKSRemoteRequestHandler extends RemoteRequestHandler
- 
-         IConfigStore conf = CMS.getConfigStore();
- 
--        boolean serverKeygen =
--                conf.getBoolean("op.enroll." +
--                        tokenType + ".keyGen.encryption.serverKeygen.enable",
--                        false);
-+        boolean serverKeygen = false;
-+
-+        //Try out all the currently supported cert types to see if we are doing server side keygen here
-+        String[] keygenStrings = { "identity", "signing", "encryption", "authentication", "auth"};
-+        for (String keygenString : keygenStrings) {
-+            boolean enabled = conf.getBoolean("op.enroll." +
-+                    tokenType + ".keyGen." +
-+                    keygenString + ".serverKeygen.enable", false);
-+
-+            CMS.debug(method + " serverkegGen enabled for " + keygenString + " : " + enabled);
-+            if (enabled) {
-+                serverKeygen = true;
-+                break;
-+            }
-+        }
-+
-+
-+
-+
-         if (keySet == null)
-             keySet = conf.getString("tps.connector." + connid + ".keySet", "defKeySet");
- 
--- 
-1.8.3.1
-
-
-From 6e4ad81a8f65c015f23cbd3716564c6755bbbdf1 Mon Sep 17 00:00:00 2001
+From 8b462b3a7e8ded71bc5aaf7d6a8b23fdce2d7ece Mon Sep 17 00:00:00 2001
 From: Christina Fu <cfu@redhat.com>
 Date: Mon, 30 Jul 2018 17:15:09 -0700
-Subject: [PATCH 4/9] Bug 1601071  Certificate generation happens with partial
+Subject: [PATCH 1/5] Bug 1601071  Certificate generation happens with partial
  attributes in CMCRequest file
 
 This patch addresses the issue where when a cmcSelfSisnged profile is used
@@ -615,10 +517,10 @@ index 208632d..e5e6ecc 100644
 1.8.3.1
 
 
-From cc94db7c4c960e2f752a3d1b8687d075187f4e3d Mon Sep 17 00:00:00 2001
+From 99101af800addd61f66cdcf6b18c0b26f1e27011 Mon Sep 17 00:00:00 2001
 From: Christina Fu <cfu@redhat.com>
 Date: Wed, 1 Aug 2018 13:35:53 -0700
-Subject: [PATCH 5/9] Bug 1593805  Better understanding of
+Subject: [PATCH 2/5] Bug 1593805  Better understanding of
  NSS_USE_DECODED_CKA_EC_POINT for ECC
 
 This patch removes the outdated reference to EC environment variable
@@ -702,47 +604,10 @@ index fcaf210..28934ab 100644
 1.8.3.1
 
 
-From 70b933bc570ec288037c2b5e853dbe8f9ab83571 Mon Sep 17 00:00:00 2001
-From: Alexander Bokovoy <abokovoy@redhat.com>
-Date: Thu, 2 Aug 2018 10:33:08 +0300
-Subject: [PATCH 6/9] ConfigurationUtil: support new format for
- nsds5replicaLastInitStatus value
-
-pkispawn is reading the attribute nsds5replicaLastInitStatus in
-cn=masterAgreement1-$hostname-pki-tomcat,cn=replica,cn=o\3Dipaca,cn=mapping
-tree,cn=config in order to find the replication status.  The new format
-(in 389-ds-base-1.3.7) for this attribute is "Error (0) Total update
-succeeded" but pkispawn is expecting "0 Total update succeeded"
-
-389-ds-base introduced this change with https://pagure.io/389-ds-base/issue/49599
-
-Resolves: https://bugzilla.redhat.com/show_bug.cgi?id=1596629
-(cherry picked from commit 151ecf63106425cada104d141a81722570ba2b28)
----
- .../cms/src/com/netscape/cms/servlet/csadmin/ConfigurationUtils.java    | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
-
-diff --git a/base/server/cms/src/com/netscape/cms/servlet/csadmin/ConfigurationUtils.java b/base/server/cms/src/com/netscape/cms/servlet/csadmin/ConfigurationUtils.java
-index 7f5341a..d8b4965 100644
---- a/base/server/cms/src/com/netscape/cms/servlet/csadmin/ConfigurationUtils.java
-+++ b/base/server/cms/src/com/netscape/cms/servlet/csadmin/ConfigurationUtils.java
-@@ -2053,7 +2053,7 @@ public class ConfigurationUtils {
-             }
- 
-             String status = replicationStatus(replicadn, masterConn, masterAgreementName);
--            if (!status.startsWith("0 ")) {
-+            if (!(status.startsWith("Error (0) ") || status.startsWith("0 "))) {
-                 CMS.debug("setupReplication: consumer initialization failed. " + status);
-                 throw new IOException("consumer initialization failed. " + status);
-             }
--- 
-1.8.3.1
-
-
-From 3ad4c2b779a4bb9f993e6886597812904353d2b0 Mon Sep 17 00:00:00 2001
+From a285327323d058218684cc671223b5b872bc9afc Mon Sep 17 00:00:00 2001
 From: Christina Fu <cfu@redhat.com>
 Date: Thu, 2 Aug 2018 09:31:50 -0700
-Subject: [PATCH 7/9] Bug1608375 - CMC Revocations throws exception with same
+Subject: [PATCH 3/5] Bug1608375 - CMC Revocations throws exception with same
  reqIssuer & certissuer
 
 This patch resolves the possible encoding mismatch between the actual CA cert
@@ -801,10 +666,10 @@ index a9a7ade..97971dd 100644
 1.8.3.1
 
 
-From a1130e298048b106fb6febcfe9f88fea0d733e6a Mon Sep 17 00:00:00 2001
+From 9f3c6d13991cdafc748ded223a85b121ce2389b5 Mon Sep 17 00:00:00 2001
 From: Christina Fu <cfu@redhat.com>
 Date: Wed, 8 Aug 2018 18:41:52 -0700
-Subject: [PATCH 8/9] Ticket #3041 Enable all config audit events
+Subject: [PATCH 4/5] Ticket #3041 Enable all config audit events
 
 This patch enables the audit events concerning role actions (mostly config)
 by default.
@@ -991,10 +856,10 @@ index ae5975a..012575c 100644
 1.8.3.1
 
 
-From a7df5434dd8b32d549abff80173653350fd9a7c4 Mon Sep 17 00:00:00 2001
+From b4ef13f36124aeaadf3e43ae7c0560c38233c78a Mon Sep 17 00:00:00 2001
 From: Christina Fu <cfu@redhat.com>
 Date: Fri, 10 Aug 2018 14:04:14 -0700
-Subject: [PATCH 9/9] Ticket #2481 ECC keys not supported for signing audit
+Subject: [PATCH 5/5] Ticket #2481 ECC keys not supported for signing audit
  logs
 
 This patch addes support for ECC audit log signing key.
