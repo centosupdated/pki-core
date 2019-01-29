@@ -66,22 +66,24 @@
 Name:             pki-core
 %if 0%{?rhel}
 Version:                10.5.9
-%define redhat_release  6
+%define redhat_release  10
 %define redhat_stage    0
 #%define default_release %{redhat_release}.%{redhat_stage}
 %define default_release %{redhat_release}
 %else
-Version:                10.5.12
-%define fedora_release  1
+Version:                10.5.14
+%define fedora_release  3
 %define fedora_stage    0
 #%define default_release %{fedora_release}.%{fedora_stage}
 %define default_release %{fedora_release}
 %endif
 
 %if 0%{?use_pki_release}
-Release:          %{pki_release}%{?dist}
+#Release:          %{pki_release}%{?dist}
+Release:          %{pki_release}.el7_6
 %else
-Release:          %{default_release}%{?dist}
+#Release:          %{default_release}%{?dist}
+Release:          %{default_release}.el7_6
 %endif
 
 Summary:          Certificate System - PKI Core Components
@@ -169,9 +171,9 @@ BuildRequires:    junit
 BuildRequires:    jpackage-utils >= 0:1.7.5-10
 BuildRequires:    jss >= 4.4.4-3
 %if 0%{?rhel} && 0%{?rhel} <= 7
-BuildRequires:    tomcatjss >= 7.2.1-7
+BuildRequires:    tomcatjss >= 7.2.1-8
 %else
-BuildRequires:    tomcatjss >= 7.2.4-3
+BuildRequires:    tomcatjss >= 7.2.4-4
 %endif
 BuildRequires:    systemd-units
 
@@ -211,6 +213,10 @@ Patch0:           pki-core-10.5.9-alpha.patch
 Patch1:           pki-core-10.5.9-beta.patch
 Patch2:           pki-core-nsds5replicaLastInitStatus-format.patch
 Patch3:           pki-core-10.5.9-snapshot-1.patch
+Patch4:           pki-core-10.5.9-batch-1.0.patch
+Patch5:           pki-core-10.5.9-batch-2.0.patch
+Patch6:           pki-core-CA-OCSP-SystemCertsVerification.patch
+Patch7:           pki-core-Session-Timeout.patch
 
 # Obtain version phase number (e. g. - used by "alpha", "beta", etc.)
 #
@@ -542,9 +548,9 @@ Requires(preun):  systemd-units
 Requires(postun): systemd-units
 Requires(pre):    shadow-utils
 %if 0%{?rhel} && 0%{?rhel} <= 7
-Requires:         tomcatjss >= 7.2.1-7
+Requires:         tomcatjss >= 7.2.1-8
 %else
-Requires:         tomcatjss >= 7.2.4-3
+Requires:         tomcatjss >= 7.2.4-4
 %endif
 
 %if 0%{?rhel} && 0%{?rhel} <= 7
@@ -807,6 +813,10 @@ This package is a part of the PKI Core used by the Certificate System.
 %patch1 -p1
 %patch2 -p1
 %patch3 -p1
+%patch4 -p1
+%patch5 -p1
+%patch6 -p1
+%patch7 -p1
 
 %clean
 %{__rm} -rf %{buildroot}
@@ -814,7 +824,9 @@ This package is a part of the PKI Core used by the Certificate System.
 %build
 %{__mkdir_p} build
 cd build
-%cmake -DVERSION=%{version}-%{release} \
+%cmake \
+    --no-warn-unused-cli \
+    -DVERSION=%{version}-%{release} \
 	-DVAR_INSTALL_DIR:PATH=/var \
 	-DBUILD_PKI_CORE:BOOL=ON \
 	-DJAVA_HOME=%{java_home} \
@@ -841,13 +853,19 @@ cd build
 	-DWITH_JAVADOC:BOOL=OFF \
 %endif
 	..
-%{__make} VERBOSE=1 %{?_smp_mflags} -j 1 all unit-test
-
 
 %install
-%{__rm} -rf %{buildroot}
+
 cd build
-%{__make} install DESTDIR=%{buildroot} INSTALL="install -p"
+
+# Do not use _smp_mflags to preserve build order
+%{__make} \
+    VERBOSE=%{?_verbose} \
+    CMAKE_NO_VERBOSE=1 \
+    DESTDIR=%{buildroot} \
+    INSTALL="install -p" \
+    --no-print-directory \
+     all unit-test install
 
 # Create symlinks for admin console (TPS does not use admin console)
 for subsystem in ca kra ocsp tks; do
@@ -1345,6 +1363,80 @@ fi
 %endif # %{with server}
 
 %changelog
+* Mon Dec 17 2018 Dogtag Team <pki-devel@redhat.com> 10.5.9-10
+- ##########################################################################
+- # RHEL 7.6:
+- ##########################################################################
+- Bugzilla Bug #1659939 - CC: Simplifying Web UI session timeout
+  configuration [rhel-7.6.z] (edewata)
+- ##########################################################################
+- # RHCS 9.4:
+- ##########################################################################
+- # Bugzilla Bug #1639836 - CC: Identify RHCS version of CA, KRA,
+  # OCSP, and TKS using browser [RHCS] (mharmsen)
+- # Added Batch Update Information to Product Version (mharmsen)
+
+* Mon Dec 10 2018 Dogtag Team <pki-devel@redhat.com> 10.5.9-9
+- ##########################################################################
+- # RHEL 7.6:
+- ##########################################################################
+- Bugzilla Bug #1657922 - CC: CA/OCSP startup fail on SystemCertsVerification
+  if enableOCSP is true [rhel-7.6.z] (jmagne)
+- ##########################################################################
+- # RHCS 9.4:
+- ##########################################################################
+- # Bugzilla Bug #1639836 - CC: Identify RHCS version of CA, KRA,
+  # OCSP, and TKS using browser [RHCS] (mharmsen)
+
+* Wed Dec  5 2018 Dogtag Team <pki-devel@redhat.com> 10.5.9-8
+- ##########################################################################
+- # RHEL 7.6:
+- ##########################################################################
+- Bugzilla Bug #1645262 - pkidestroy may not remove all files [rhel-7.6.z]
+  (dmoluguw)
+- Bugzilla Bug #1645263 - Auth plugins leave passwords in the access
+  log and audit log using REST [rhel-7.6.z] (dmoluguw)
+- Bugzilla Bug #1645429 - pkispawn fails due to name collision with
+  /var/log/pki/<instance> [rhel-7.6.z] (dmoluguw)
+- Bugzilla Bug #1655951 - CC: tools supporting CMC requests output
+  keyID needs to be captured in file [rhel-7.6.z] (cfu)
+- Bugzilla Bug #1656297 - Unable to install with admin-generated keys
+  [rhel-7.6.z] (edewata)
+- ##########################################################################
+- # RHCS 9.4:
+- ##########################################################################
+- # Bugzilla Bug #1639836 - CC: Identify RHCS version of CA, KRA,
+  # OCSP, and TKS using browser [RHCS] (mharmsen)
+
+* Mon Oct 29 2018 Dogtag Team <pki-devel@redhat.com> 10.5.9-7
+- Require "tomcatjss >= 7.2.1-8" as a build and runtime requirement
+- ##########################################################################
+- # RHEL 7.6:
+- ##########################################################################
+- Bugzilla Bug #1632116 - CC: missing audit event for CS acting as
+  TLS client [rhel-7.6.z] (cfu)
+- Bugzilla Bug #1632120 - Unsupported RSA_ ciphers should be
+  removed from the default ciphers list [rhel-7.6.z] (cfu)
+- Bugzilla Bug #1632615 - Permit certain SHA384 FIPS ciphers to be
+  enabled by default for RSA and ECC . . . [rhel-7.6.z] (cfu)
+- Bugzilla Bug #1632616 - X500Name.directoryStringEncodingOrder
+  overridden by CSR encoding (coverity changes) [rhel-7.6.z] (mharmsen)
+- Bugzilla Bug #1633104 - CMC: add config to allow non-clientAuth
+  [rhel-7.6.z] (cfu)
+- Bugzilla Bug #1636490 - Installation of CA using an existing CA fails
+  [rhel-7.6.z] (edewata)
+- Bugzilla Bug #1643878 - pki cli command for RHCS doesn't prompt for
+  a password [rhel-7.6.z] (edewata)
+- Bugzilla Bug #1643879 - CC: Identify version/release of pki-ca, pki-kra,
+  pki-ocsp, pki-tks, and pki-tps remotely [RHEL] [rhel-7.6.z] (cfu, jmagne)
+- Bugzilla Bug #1643880 - PKI subsystem process is not shutdown when
+  there is no space on the disk to write logs [rhel-7.6.z] (edewata)
+- ##########################################################################
+- # RHCS 9.4:
+- ##########################################################################
+- # Bugzilla Bug #1639836 - CC: Identify RHCS version of CA, KRA,
+  # OCSP, and TKS using browser [RHCS] (mharmsen)
+
 * Tue Aug 21 2018 Dogtag Team <pki-devel@redhat.com> 10.5.9-6
 - Updated nuxwdog dependencies
 - ##########################################################################
