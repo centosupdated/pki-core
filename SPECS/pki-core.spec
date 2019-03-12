@@ -66,7 +66,7 @@
 Name:             pki-core
 %if 0%{?rhel}
 Version:                10.5.9
-%define redhat_release  10
+%define redhat_release  13
 %define redhat_stage    0
 #%define default_release %{redhat_release}.%{redhat_stage}
 %define default_release %{redhat_release}
@@ -169,7 +169,7 @@ BuildRequires:    policycoreutils-python-utils
 BuildRequires:    python-ldap
 BuildRequires:    junit
 BuildRequires:    jpackage-utils >= 0:1.7.5-10
-BuildRequires:    jss >= 4.4.4-3
+BuildRequires:    jss >= 4.4.4-5
 %if 0%{?rhel} && 0%{?rhel} <= 7
 BuildRequires:    tomcatjss >= 7.2.1-8
 %else
@@ -217,6 +217,10 @@ Patch4:           pki-core-10.5.9-batch-1.0.patch
 Patch5:           pki-core-10.5.9-batch-2.0.patch
 Patch6:           pki-core-CA-OCSP-SystemCertsVerification.patch
 Patch7:           pki-core-Session-Timeout.patch
+Patch8:           pki-core-Audit-Event-Names-Upgrade-Scripts.patch
+Patch9:           pki-core-Verify-Cert-Before-Import.patch
+Patch10:          pki-core-Audit-Event-Names-Upgrade-Scripts-2.patch
+Patch11:          pki-core-10.5.9-batch-3.0.patch
 
 # Obtain version phase number (e. g. - used by "alpha", "beta", etc.)
 #
@@ -316,7 +320,7 @@ Group:            System Environment/Libraries
 
 Requires:         java-1.8.0-openjdk-headless
 Requires:         jpackage-utils >= 0:1.7.5-10
-Requires:         jss >= 4.4.4-3
+Requires:         jss >= 4.4.4-5
 Requires:         nss >= 3.28.3
 
 Provides:         symkey = %{version}-%{release}
@@ -395,7 +399,7 @@ Requires:         slf4j-jdk14
 %endif
 Requires:         javassist
 Requires:         jpackage-utils >= 0:1.7.5-10
-Requires:         jss >= 4.4.4-3
+Requires:         jss >= 4.4.4-5
 Requires:         ldapjdk >= 4.19-5
 Requires:         pki-base = %{version}-%{release}
 
@@ -817,6 +821,10 @@ This package is a part of the PKI Core used by the Certificate System.
 %patch5 -p1
 %patch6 -p1
 %patch7 -p1
+%patch8 -p1
+%patch9 -p1
+%patch10 -p1
+%patch11 -p1
 
 %clean
 %{__rm} -rf %{buildroot}
@@ -880,21 +888,6 @@ ln -s %{_datadir}/pki/java-tools/KRATool.cfg %{buildroot}%{_datadir}/pki/java-to
 # Create compatibility symlink for DRMTool.1.gz -> KRATool.1.gz
 ln -s %{_mandir}/man1/KRATool.1.gz %{buildroot}%{_mandir}/man1/DRMTool.1.gz
 
-# Customize system upgrade scripts in /usr/share/pki/upgrade
-%if 0%{?rhel} && 0%{?rhel} <= 7
-
-# merge newer upgrade scripts into 10.3.3 for RHEL
-/bin/rm -rf %{buildroot}%{_datadir}/pki/upgrade/10.3.4
-/bin/rm -rf %{buildroot}%{_datadir}/pki/upgrade/10.3.5
-
-# merge newer upgrade scripts into 10.4.1 for RHEL
-/bin/rm -rf %{buildroot}%{_datadir}/pki/upgrade/10.4.2
-/bin/rm -rf %{buildroot}%{_datadir}/pki/upgrade/10.4.3
-/bin/rm -rf %{buildroot}%{_datadir}/pki/upgrade/10.4.4
-/bin/rm -rf %{buildroot}%{_datadir}/pki/upgrade/10.4.5
-/bin/rm -rf %{buildroot}%{_datadir}/pki/upgrade/10.4.6
-%endif
-
 # Customize client library links in /usr/share/pki/lib
 %if 0%{?fedora} || 0%{?rhel} > 7
     rm -f %{buildroot}%{_datadir}/pki/lib/scannotation.jar
@@ -929,10 +922,10 @@ mv %{buildroot}%{_datadir}/pki/server/upgrade/10.3.5/01-FixServerLibrary \
    %{buildroot}%{_datadir}/pki/server/upgrade/10.3.3/02-FixServerLibrary
 mv %{buildroot}%{_datadir}/pki/server/upgrade/10.3.5/02-FixDeploymentDescriptor \
    %{buildroot}%{_datadir}/pki/server/upgrade/10.3.3/03-FixDeploymentDescriptor
-/bin/rm -rf %{buildroot}%{_datadir}/pki/server/upgrade/10.3.4
 /bin/rm -rf %{buildroot}%{_datadir}/pki/server/upgrade/10.3.5
 
 # merge newer upgrade scripts into 10.4.1 for RHEL
+%{__mkdir_p} %{buildroot}%{_datadir}/pki/server/upgrade/10.4.1
 mv %{buildroot}%{_datadir}/pki/server/upgrade/10.4.2/01-AddSessionAuthenticationPlugin \
    %{buildroot}%{_datadir}/pki/server/upgrade/10.4.1/01-AddSessionAuthenticationPlugin
 mv %{buildroot}%{_datadir}/pki/server/upgrade/10.4.2/02-AddKRAWrappingParams \
@@ -940,16 +933,19 @@ mv %{buildroot}%{_datadir}/pki/server/upgrade/10.4.2/02-AddKRAWrappingParams \
 mv %{buildroot}%{_datadir}/pki/server/upgrade/10.4.6/01-UpdateKeepAliveTimeout \
    %{buildroot}%{_datadir}/pki/server/upgrade/10.4.1/03-UpdateKeepAliveTimeout
 /bin/rm -rf %{buildroot}%{_datadir}/pki/server/upgrade/10.4.2
-/bin/rm -rf %{buildroot}%{_datadir}/pki/server/upgrade/10.4.3
-/bin/rm -rf %{buildroot}%{_datadir}/pki/server/upgrade/10.4.4
-/bin/rm -rf %{buildroot}%{_datadir}/pki/server/upgrade/10.4.5
 /bin/rm -rf %{buildroot}%{_datadir}/pki/server/upgrade/10.4.6
 
-# merge newer upgrade script into 10.5.1 for RHEL
+# merge newer upgrade scripts into 10.5.1 for RHEL 7.5
+%{__mkdir_p} %{buildroot}%{_datadir}/pki/server/upgrade/10.5.1
 mv %{buildroot}%{_datadir}/pki/server/upgrade/10.5.5/01-AddTPSExternalRegISEtokenParams \
    %{buildroot}%{_datadir}/pki/server/upgrade/10.5.1/01-AddTPSExternalRegISEtokenParams
-
 /bin/rm -rf %{buildroot}%{_datadir}/pki/server/upgrade/10.5.5
+
+# merge newer upgrade scripts into 10.5.9 for RHEL 7.6
+%{__mkdir_p} %{buildroot}%{_datadir}/pki/server/upgrade/10.5.9
+mv %{buildroot}%{_datadir}/pki/server/upgrade/10.5.14/01-UpdateAuditEvents \
+   %{buildroot}%{_datadir}/pki/server/upgrade/10.5.9/01-UpdateAuditEvents
+/bin/rm -rf %{buildroot}%{_datadir}/pki/server/upgrade/10.5.14
 
 %endif
 
@@ -1198,6 +1194,7 @@ fi
 %{_bindir}/OCSPClient
 %{_bindir}/PKCS10Client
 %{_bindir}/PKCS12Export
+%{_bindir}/PKICertImport
 %{_bindir}/PrettyPrintCert
 %{_bindir}/PrettyPrintCrl
 %{_bindir}/TokenInfo
@@ -1232,6 +1229,7 @@ fi
 %{_mandir}/man1/pki-user-cert.1.gz
 %{_mandir}/man1/pki-user-membership.1.gz
 %{_mandir}/man1/PKCS10Client.1.gz
+%{_mandir}/man1/PKICertImport.1.gz
 %endif
 
 %if %{with server}
@@ -1363,6 +1361,51 @@ fi
 %endif # %{with server}
 
 %changelog
+* Fri Feb 15 2019 Dogtag Team <pki-devel@redhat.com> 10.5.9-13
+- Updated jss dependencies
+- ##########################################################################
+- # RHEL 7.6:
+- ##########################################################################
+- Bugzilla Bug #1671245 - CC: unable to verify cert before import
+  [rhel-7.6.z] [manpage] (ascheel)
+- Bugzilla Bug #1671303 - CC: Upgrade scripts for audit event names (RHEL)
+  [rhel-7.6.z] (edewata)
+- ##########################################################################
+- # RHCS 9.4:
+- ##########################################################################
+- # Bugzilla Bug #1671586 - CC: Upgrade scripts for audit event names (RHCS)
+  # [rhcs-9.4.z] (edewata)
+
+* Fri Feb  1 2019 Dogtag Team <pki-devel@redhat.com> 10.5.9-12
+- Updated jss dependencies
+- ##########################################################################
+- # RHEL 7.6:
+- ##########################################################################
+- Bugzilla Bug #1671245 - CC: unable to verify cert before import
+  [rhel-7.6.z] (ascheel)
+- Bugzilla Bug #1671303 - CC: Upgrade scripts for audit event names (RHEL)
+  [rhel-7.6.z] (edewata)
+- ##########################################################################
+- # RHCS 9.4:
+- ##########################################################################
+- # Bugzilla Bug #1671586 - CC: Upgrade scripts for audit event names (RHCS)
+  # [rhcs-9.4.z] (edewata)
+
+* Thu Jan 31 2019 Dogtag Team <pki-devel@redhat.com> 10.5.9-11
+- Updated jss dependencies
+- ##########################################################################
+- # RHEL 7.6:
+- ##########################################################################
+- Bugzilla Bug #1671245 - CC: unable to verify cert before import
+  [rhel-7.6.z] (ascheel)
+- Bugzilla Bug #1671303 - CC: Upgrade scripts for audit event names (RHEL)
+  [rhel-7.6.z] (edewata)
+- ##########################################################################
+- # RHCS 9.4:
+- ##########################################################################
+- # Bugzilla Bug #1671586 - CC: Upgrade scripts for audit event names (RHCS)
+  # [rhcs-9.4.z] (edewata)
+
 * Mon Dec 17 2018 Dogtag Team <pki-devel@redhat.com> 10.5.9-10
 - ##########################################################################
 - # RHEL 7.6:
