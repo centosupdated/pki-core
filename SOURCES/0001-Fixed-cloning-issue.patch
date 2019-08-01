@@ -1,0 +1,28 @@
+From 1ea28de6409c624b6588987855f97d50c18f3ade Mon Sep 17 00:00:00 2001
+From: "Endi S. Dewata" <edewata@redhat.com>
+Date: Thu, 13 Jun 2019 13:21:20 -0500
+Subject: [PATCH] Fixed cloning issue
+
+The setupReplication and reindexData fields have been removed
+from ConfigurationRequest so they should not be set anymore
+in set_cloning_parameters().
+---
+ base/server/python/pki/server/deployment/pkihelper.py | 2 --
+ 1 file changed, 2 deletions(-)
+
+diff --git a/base/server/python/pki/server/deployment/pkihelper.py b/base/server/python/pki/server/deployment/pkihelper.py
+index 9d75893ff..4bc224aff 100644
+--- a/base/server/python/pki/server/deployment/pkihelper.py
++++ b/base/server/python/pki/server/deployment/pkihelper.py
+@@ -3429,8 +3429,6 @@ class ConfigClient:
+         if self.mdict['pki_clone_replication_clone_port']:
+             data.cloneReplicationPort = \
+                 self.mdict['pki_clone_replication_clone_port']
+-        data.setupReplication = self.mdict['pki_clone_setup_replication']
+-        data.reindexData = self.mdict['pki_clone_reindex_data']
+ 
+     def set_hierarchy_parameters(self, data):
+         if self.subsystem == "CA":
+-- 
+2.20.1
+
