@@ -13,7 +13,7 @@
 %global package_rhel_packages 1
 # Package RHCS-specific RPMS Only
 %global package_rhcs_packages 0
-%define pki_core_rhel_version 10.5.16
+%define pki_core_rhel_version 10.5.17
 %else
 # Fedora always packages all RPMS
 %global package_fedora_packages 1
@@ -64,13 +64,13 @@
 
 Name:             pki-core
 %if 0%{?rhel}
-Version:                10.5.16
+Version:                10.5.17
 %define redhat_release  6
 %define redhat_stage    0
 #%define default_release %{redhat_release}.%{redhat_stage}
 %define default_release %{redhat_release}
 %else
-Version:                10.5.16
+Version:                10.5.17
 %define fedora_release  6
 %define fedora_stage    0
 #%define default_release %{fedora_release}.%{fedora_stage}
@@ -78,11 +78,9 @@ Version:                10.5.16
 %endif
 
 %if 0%{?use_pki_release}
-#Release:          %{pki_release}%{?dist}
-Release:          %{pki_release}.el7_7
+Release:          %{pki_release}%{?dist}
 %else
-#Release:          %{default_release}%{?dist}
-Release:          %{default_release}.el7_7
+Release:          %{default_release}%{?dist}
 %endif
 
 Summary:          Certificate System - PKI Core Components
@@ -111,7 +109,7 @@ BuildRequires:    nspr-devel
 BuildRequires:    nss-devel >= 3.28.3
 
 %if 0%{?rhel} && 0%{?rhel} <= 7
-BuildRequires:    nuxwdog-client-java >= 1.0.3-8
+BuildRequires:    nuxwdog-client-java >= 1.0.5-1
 %else
 BuildRequires:    nuxwdog-client-java >= 1.0.3-14
 %endif
@@ -168,9 +166,9 @@ BuildRequires:    policycoreutils-python-utils
 BuildRequires:    python-ldap
 BuildRequires:    junit
 BuildRequires:    jpackage-utils >= 0:1.7.5-10
-BuildRequires:    jss >= 4.4.6-1
+BuildRequires:    jss >= 4.4.7-1
 %if 0%{?rhel} && 0%{?rhel} <= 7
-BuildRequires:    tomcatjss >= 7.2.1-8
+BuildRequires:    tomcatjss >= 7.2.5-1
 %else
 BuildRequires:    tomcatjss >= 7.2.4-4
 %endif
@@ -208,11 +206,10 @@ Source0:          http://pki.fedoraproject.org/pki/sources/%{name}/%{version}/%{
 Source0:          http://pki.fedoraproject.org/pki/sources/%{name}/%{version}/%{release}/%{name}-%{version}%{?prerel}.tar.gz
 %endif
 
-Patch0:  pki-core-Add-Subject-Key-ID-to-CSR.patch
-Patch1:  pki-core-PKI-startup-init-LDAP-operation-attr-independence.patch
-Patch2:  pki-core-Fixed-Missing-SAN-extension-for-CA-Clone.patch
-Patch3:  pki-core-Internal-LDAP-Server-goes-down-Audit-Event.patch
-Patch4:  pki-core-Fixed-Number-Range-Depletion-Issue.patch
+Patch0:  pki-core-rhel-7-8-rhcs-9-6-alpha.patch
+Patch1:  pki-core-rhel-7-8-rhcs-9-6-beta.patch
+Patch2:  pki-core-Fixed-missing-audit-event.patch
+Patch3:  pki-core-rhel-7-8-rhcs-9-6-snapshot-2.patch
 
 # Obtain version phase number (e. g. - used by "alpha", "beta", etc.)
 #
@@ -312,7 +309,7 @@ Group:            System Environment/Libraries
 
 Requires:         java-1.8.0-openjdk-headless
 Requires:         jpackage-utils >= 0:1.7.5-10
-Requires:         jss >= 4.4.6-1
+Requires:         jss >= 4.4.7-1
 Requires:         nss >= 3.28.3
 
 Provides:         symkey = %{version}-%{release}
@@ -391,7 +388,7 @@ Requires:         slf4j-jdk14
 %endif
 Requires:         javassist
 Requires:         jpackage-utils >= 0:1.7.5-10
-Requires:         jss >= 4.4.6-1
+Requires:         jss >= 4.4.7-1
 Requires:         ldapjdk >= 4.19-5
 Requires:         pki-base = %{version}-%{release}
 
@@ -502,7 +499,7 @@ Requires:         hostname
 Requires:         net-tools
 
 %if 0%{?rhel} && 0%{?rhel} <= 7
-Requires:    nuxwdog-client-java >= 1.0.3-8
+Requires:    nuxwdog-client-java >= 1.0.5-1
 %else
 Requires:    nuxwdog-client-java >= 1.0.3-14
 %endif
@@ -544,7 +541,7 @@ Requires(preun):  systemd-units
 Requires(postun): systemd-units
 Requires(pre):    shadow-utils
 %if 0%{?rhel} && 0%{?rhel} <= 7
-Requires:         tomcatjss >= 7.2.1-8
+Requires:         tomcatjss >= 7.2.5-1
 %else
 Requires:         tomcatjss >= 7.2.4-4
 %endif
@@ -810,7 +807,6 @@ This package is a part of the PKI Core used by the Certificate System.
 %patch1 -p1
 %patch2 -p1
 %patch3 -p1
-%patch4 -p1
 
 %clean
 %{__rm} -rf %{buildroot}
@@ -1156,6 +1152,7 @@ fi
 %doc base/native-tools/LICENSE base/native-tools/doc/README
 %{_bindir}/pki
 %{_bindir}/p7tool
+%{_bindir}/pistool
 %{_bindir}/revoker
 %{_bindir}/setpin
 %{_bindir}/sslget
@@ -1347,41 +1344,88 @@ fi
 %endif # %{with server}
 
 %changelog
-* Mon Oct 14 2019 Dogtag Team <pki-devel@redhat.com> 10.5.16-6
+* Mon Dec  2 2019 Dogtag Team <pki-devel@redhat.com> 10.5.17-6
 - ##########################################################################
-- # RHEL 7.7:
+- # RHEL 7.8:
 - ##########################################################################
-- Bugzilla Bug #1754845 - number range depletion when multiple clones
+- Bugzilla Bug #1723008 - ECC Key recovery failure with
+  CKR_TEMPLATE_INCONSISTENT (cfu)
+- Bugzilla Bug #1774282 - pki-server-nuxwdog template has pid file name with
+  non-breakable space char encoded instead of 0x20 space char (ascheel)
+- ##########################################################################
+- # RHCS 9.6:
+- ##########################################################################
+- # Bugzilla Bug #1733588 - Rebase redhat-pki, redhat-pki-theme, pki-core, and
+  # pki-console to 10.5.17 in RHCS 9.6
+
+* Thu Oct 24 2019 Dogtag Team <pki-devel@redhat.com> 10.5.17-5
+- ##########################################################################
+- # RHEL 7.8:
+- ##########################################################################
+- Bugzilla Bug #1523330 - CC: missing audit event for CS acting as TLS client
+  (cfu)
+- ##########################################################################
+- # RHCS 9.6:
+- ##########################################################################
+- # Bugzilla Bug #1733588 - Rebase redhat-pki, redhat-pki-theme, pki-core, and
+  # pki-console to 10.5.17 in RHCS 9.6
+
+* Mon Sep 30 2019 Dogtag Team <pki-devel@redhat.com> 10.5.17-4
+- Include 'pistool' in the 'pki-tools' package
+
+* Mon Sep 23 2019 Dogtag Team <pki-devel@redhat.com> 10.5.17-3
+- ##########################################################################
+- # RHEL 7.8:
+- ##########################################################################
+- Bugzilla Bug #1445479 - KRATool does not support netkeyKeyRecovery
+  attribute (dmoluguw)
+- Bugzilla Bug #1534013 - Attempting to add new keys using a PUT KEY APDU
+  to a token that is loaded only with the default/factory keys (Key Version
+  Number 0xFF) returns an APDU with error code 0x6A88. (jmagne)
+- Bugzilla Bug #1709585 - PKI (test support) for PKCS#11 standard
+  AES KeyWrap for HSM support (cfu, ftweedal)
+- Bugzilla Bug #1748766 - number range depletion when multiple clones
   created from same master (ftweedal)
 - ##########################################################################
-- # RHCS 9.5:
+- # RHCS 9.6:
 - ##########################################################################
-- # Bugzilla Bug #1633423 - Rebase redhat-pki, redhat-pki-theme, pki-core, and
-  # pki-console to 10.5.16 in RHCS 9.5
+- # Bugzilla Bug #1520258 - TPS token search fails to find entries , LDAP filter
+  # on cn and tokenUserID with wildchar too broad in some cases (rhcs-maint)
+- # Bugzilla Bug #1535671 - RFE to have the users be able to use the
+  # "Advanced Search" option on the TPS UI (edewata)
 
-* Mon Sep  9 2019 Dogtag Team <pki-devel@redhat.com> 10.5.16-5
+* Mon Sep  9 2019 Dogtag Team <pki-devel@redhat.com> 10.5.17-2
 - ##########################################################################
-- # RHEL 7.7:
+- # RHEL 7.8:
 - ##########################################################################
-- Bugzilla Bug #1750277 - CC: missing audit event for CS acting as TLS client
-  [rhel-7.7.z] (cfu)
+- Bugzilla Bug #1523330 - CC: missing audit event for CS acting as TLS
+  client (cfu)
+- Bugzilla Bug #1597727 - CA - Unable to change a certificate’s revocation
+  reason from superceded to key_compromised (rhcs-maint)
 - ##########################################################################
-- # RHCS 9.5:
+- # RHCS 9.6:
 - ##########################################################################
-- # Bugzilla Bug #1633423 - Rebase redhat-pki, redhat-pki-theme, pki-core, and
-  # pki-console to 10.5.16 in RHCS 9.5
+- # Bugzilla Bug #1470410 - TPS doesn't update revocation status when
+  # certificate already marked as unformatted/terminated/damaged (rhcs-maint)
+- # Bugzilla Bug #1470433 - Add supported transitions to TPS (rhcs-maint)
+- # Bugzilla Bug #1585722 - TMS - PKISocketFactory – Modify Logging to Allow
+  # External Use of class to work like CS8 (rhcs-maint)
+- # Bugzilla Bug #1642577 - TPS – Revoked Encryption Certificates Marked as
+  # Active in TPS Cert LDAP During Token Key Recovery (rhcs-maint)
 
-* Mon Aug 19 2019 Dogtag Team <pki-devel@redhat.com> 10.5.16-4
+* Tue Aug 13 2019 Dogtag Team <pki-devel@redhat.com> 10.5.17-1
+- Updated jss, nuxwdog, and tomcatjss dependencies
 - ##########################################################################
-- # RHEL 7.7:
+- # RHEL 7.8:
 - ##########################################################################
-- Bugzilla Bug #1743122 - RHCS-9 CA clone SSL server cert not issued with its
-  custom SAN extension, RHEL-7.6 and HSM [rhel-7.7.z] (edewata)
+- Bugzilla Bug #1733586 - Rebase pki-core from 10.5.16 to 10.5.17 (RHEL)
 - ##########################################################################
-- # RHCS 9.5:
+- # RHCS 9.6:
 - ##########################################################################
-- # Bugzilla Bug #1633423 - Rebase redhat-pki, redhat-pki-theme, pki-core, and
-  # pki-console to 10.5.16 in RHCS 9.5
+- # Bugzilla Bug #1718418 - Update RHCS version of CA, KRA, OCSP, and TKS so
+  # that it can be identified using a browser [RHCS]
+- # Bugzilla Bug #1733588 - Rebase redhat-pki, redhat-pki-theme, pki-core, and
+  # pki-console to 10.5.17 in RHCS 9.6
 
 * Thu Jun 20 2019 Dogtag Team <pki-devel@redhat.com> 10.5.16-3
 - ##########################################################################
@@ -1392,8 +1436,8 @@ fi
 - ##########################################################################
 - # RHCS 9.5:
 - ##########################################################################
-- Bugzilla Bug #1633423 - Rebase redhat-pki, redhat-pki-theme, pki-core, and
-  pki-console to 10.5.16 in RHCS 9.5
+- # Bugzilla Bug #1633423 - Rebase redhat-pki, redhat-pki-theme, pki-core, and
+  # pki-console to 10.5.16 in RHCS 9.5
 
 * Thu Apr  4 2019 Dogtag Team <pki-devel@redhat.com> 10.5.16-2
 - ##########################################################################
