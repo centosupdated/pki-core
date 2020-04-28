@@ -11,7 +11,7 @@ URL:              http://www.dogtagpki.org/
 License:          GPLv2 and LGPLv2
 
 Version:          10.8.3
-Release:          1%{?_timestamp}%{?_commit_id}%{?dist}
+Release:          2%{?_timestamp}%{?_commit_id}%{?dist}
 # global          _phase -a1
 
 # To create a tarball from a version tag:
@@ -29,6 +29,7 @@ Source: https://github.com/dogtagpki/pki/archive/v%{version}%{?_phase}/pki-%{ver
 #     > pki-VERSION-RELEASE.patch
 # Patch: pki-VERSION-RELEASE.patch
 Patch1: 0001-Removed-dependency-on-pytest-runner.patch
+Patch2: 0002-Patch-ECAdminCertProfile-upgrade-script.patch
 
 ################################################################################
 # NSS
@@ -1310,6 +1311,9 @@ fi
 
 ################################################################################
 %changelog
+* Tue Apr 14 2020 Red Hat PKI Team <rhcs-maint@redhat.com> 10.8.3-2
+- Bug #1822404 - Upgrade to 10.8.3 breaks PKI Tomcat Server
+
 * Tue Mar 03 2020 Red Hat PKI Team <rhcs-maint@redhat.com> 10.8.3-1
 - Rebased to PKI 10.8.3
 - Bug #1809210 - TPS installation failure on HSM machine
