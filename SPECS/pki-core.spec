@@ -13,7 +13,7 @@
 %global package_rhel_packages 1
 # Package RHCS-specific RPMS Only
 %global package_rhcs_packages 0
-%define pki_core_rhel_version 10.5.17
+%define pki_core_rhel_version 10.5.18
 %else
 # Fedora always packages all RPMS
 %global package_fedora_packages 1
@@ -64,14 +64,14 @@
 
 Name:             pki-core
 %if 0%{?rhel}
-Version:                10.5.17
-%define redhat_release  4
+Version:                10.5.18
+%define redhat_release  3
 %define redhat_stage    0
 #%define default_release %{redhat_release}.%{redhat_stage}
 %define default_release %{redhat_release}
 %else
-Version:                10.5.17
-%define fedora_release  4
+Version:                10.5.18
+%define fedora_release  3
 %define fedora_stage    0
 #%define default_release %{fedora_release}.%{fedora_stage}
 %define default_release %{fedora_release}
@@ -166,7 +166,7 @@ BuildRequires:    policycoreutils-python-utils
 BuildRequires:    python-ldap
 BuildRequires:    junit
 BuildRequires:    jpackage-utils >= 0:1.7.5-10
-BuildRequires:    jss >= 4.4.7-1
+BuildRequires:    jss >= 4.4.9-2
 %if 0%{?rhel} && 0%{?rhel} <= 7
 BuildRequires:    tomcatjss >= 7.2.5-1
 %else
@@ -206,8 +206,8 @@ Source0:          http://pki.fedoraproject.org/pki/sources/%{name}/%{version}/%{
 Source0:          http://pki.fedoraproject.org/pki/sources/%{name}/%{version}/%{release}/%{name}-%{version}%{?prerel}.tar.gz
 %endif
 
-Patch0:  pki-core-rhel-7-8-rhcs-9-6-alpha.patch
-Patch1:  pki-core-rhel-7-8-rhcs-9-6-beta.patch
+Patch0:  pki-core-Fix-RSA-PSS-for-IPA-installer.patch
+Patch1:  pki-core-rhel-7-9-rhcs-9-7-beta.patch
 
 # Obtain version phase number (e. g. - used by "alpha", "beta", etc.)
 #
@@ -307,7 +307,7 @@ Group:            System Environment/Libraries
 
 Requires:         java-1.8.0-openjdk-headless
 Requires:         jpackage-utils >= 0:1.7.5-10
-Requires:         jss >= 4.4.7-1
+Requires:         jss >= 4.4.9-2
 Requires:         nss >= 3.28.3
 
 Provides:         symkey = %{version}-%{release}
@@ -386,7 +386,7 @@ Requires:         slf4j-jdk14
 %endif
 Requires:         javassist
 Requires:         jpackage-utils >= 0:1.7.5-10
-Requires:         jss >= 4.4.7-1
+Requires:         jss >= 4.4.9-2
 Requires:         ldapjdk >= 4.19-5
 Requires:         pki-base = %{version}-%{release}
 
@@ -1340,6 +1340,61 @@ fi
 %endif # %{with server}
 
 %changelog
+* Sun Apr 19 2020 Dogtag Team <pki-devel@redhat.com> 10.5.18-3
+- Updated jss dependencies
+- ##########################################################################
+- # RHEL 7.9:
+- ##########################################################################
+- Bugzilla Bug #1794213 - Server-Side keygen Enrollment for EE (cfu)
+- Bugzilla Bug #1809273 - CRL generation performs an unindexed search (jmagne)
+- ##########################################################################
+- # RHCS 9.7:
+- ##########################################################################
+- # Bugzilla Bug #1549307 - No default TPS Auditor group (ascheel)
+
+* Mon Mar 30 2020 Dogtag Team <pki-devel@redhat.com> 10.5.18-2
+- Bugzilla Bug #1710109 - add RSA PSS support - fix IPA installer (jmagne)
+
+* Sun Mar 29 2020 Dogtag Team <pki-devel@redhat.com> 10.5.18-1
+- Updated jss dependencies
+- ##########################################################################
+- # RHEL 7.9:
+- ##########################################################################
+- Bugzilla Bug #1774174 - Rebase pki-core from 10.5.17 to 10.5.18 (RHEL)
+- ##########################################################################
+- # RHCS 9.7:
+- ##########################################################################
+- # Bugzilla Bug #1774177 - Rebase redhat-pki, redhat-pki-theme, pki-core, and
+  # pki-console to 10.5.18 in RHCS 9.7
+- # Bugzilla Bug #1774181 - Update RHCS version of CA, KRA, OCSP, and TKS so
+  # that it can be identified using a browser [RHCS]
+
+* Mon Dec  2 2019 Dogtag Team <pki-devel@redhat.com> 10.5.17-6
+- ##########################################################################
+- # RHEL 7.8:
+- ##########################################################################
+- Bugzilla Bug #1723008 - ECC Key recovery failure with
+  CKR_TEMPLATE_INCONSISTENT (cfu)
+- Bugzilla Bug #1774282 - pki-server-nuxwdog template has pid file name with
+  non-breakable space char encoded instead of 0x20 space char (ascheel)
+- ##########################################################################
+- # RHCS 9.6:
+- ##########################################################################
+- # Bugzilla Bug #1733588 - Rebase redhat-pki, redhat-pki-theme, pki-core, and
+  # pki-console to 10.5.17 in RHCS 9.6
+
+* Thu Oct 24 2019 Dogtag Team <pki-devel@redhat.com> 10.5.17-5
+- ##########################################################################
+- # RHEL 7.8:
+- ##########################################################################
+- Bugzilla Bug #1523330 - CC: missing audit event for CS acting as TLS client
+  (cfu)
+- ##########################################################################
+- # RHCS 9.6:
+- ##########################################################################
+- # Bugzilla Bug #1733588 - Rebase redhat-pki, redhat-pki-theme, pki-core, and
+  # pki-console to 10.5.17 in RHCS 9.6
+
 * Mon Sep 30 2019 Dogtag Team <pki-devel@redhat.com> 10.5.17-4
 - Include 'pistool' in the 'pki-tools' package
 
