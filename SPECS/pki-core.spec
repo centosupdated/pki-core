@@ -13,7 +13,7 @@
 %global package_rhel_packages 1
 # Package RHCS-specific RPMS Only
 %global package_rhcs_packages 0
-%define pki_core_rhel_version 10.5.17
+%define pki_core_rhel_version 10.5.18
 %else
 # Fedora always packages all RPMS
 %global package_fedora_packages 1
@@ -64,14 +64,14 @@
 
 Name:             pki-core
 %if 0%{?rhel}
-Version:                10.5.17
-%define redhat_release  6
+Version:                10.5.18
+%define redhat_release  7
 %define redhat_stage    0
 #%define default_release %{redhat_release}.%{redhat_stage}
 %define default_release %{redhat_release}
 %else
-Version:                10.5.17
-%define fedora_release  6
+Version:                10.5.18
+%define fedora_release  7
 %define fedora_stage    0
 #%define default_release %{fedora_release}.%{fedora_stage}
 %define default_release %{fedora_release}
@@ -166,7 +166,7 @@ BuildRequires:    policycoreutils-python-utils
 BuildRequires:    python-ldap
 BuildRequires:    junit
 BuildRequires:    jpackage-utils >= 0:1.7.5-10
-BuildRequires:    jss >= 4.4.7-1
+BuildRequires:    jss >= 4.4.9-3
 %if 0%{?rhel} && 0%{?rhel} <= 7
 BuildRequires:    tomcatjss >= 7.2.5-1
 %else
@@ -206,10 +206,12 @@ Source0:          http://pki.fedoraproject.org/pki/sources/%{name}/%{version}/%{
 Source0:          http://pki.fedoraproject.org/pki/sources/%{name}/%{version}/%{release}/%{name}-%{version}%{?prerel}.tar.gz
 %endif
 
-Patch0:  pki-core-rhel-7-8-rhcs-9-6-alpha.patch
-Patch1:  pki-core-rhel-7-8-rhcs-9-6-beta.patch
-Patch2:  pki-core-Fixed-missing-audit-event.patch
-Patch3:  pki-core-rhel-7-8-rhcs-9-6-snapshot-2.patch
+Patch0:  pki-core-Fix-RSA-PSS-for-IPA-installer.patch
+Patch1:  pki-core-rhel-7-9-rhcs-9-7-beta.patch
+Patch2:  pki-core-rhel-7-9-rhcs-9-7-post-beta.patch
+Patch3:  pki-core-Fix-RSA-PSS-for-SHA512.patch
+Patch4:  pki-core-rhel-7-9-rhcs-9-7-post-beta-2.patch
+Patch5:  pki-core-Fix-CMCResponse-tool.patch
 
 # Obtain version phase number (e. g. - used by "alpha", "beta", etc.)
 #
@@ -309,7 +311,7 @@ Group:            System Environment/Libraries
 
 Requires:         java-1.8.0-openjdk-headless
 Requires:         jpackage-utils >= 0:1.7.5-10
-Requires:         jss >= 4.4.7-1
+Requires:         jss >= 4.4.9-3
 Requires:         nss >= 3.28.3
 
 Provides:         symkey = %{version}-%{release}
@@ -388,7 +390,7 @@ Requires:         slf4j-jdk14
 %endif
 Requires:         javassist
 Requires:         jpackage-utils >= 0:1.7.5-10
-Requires:         jss >= 4.4.7-1
+Requires:         jss >= 4.4.9-3
 Requires:         ldapjdk >= 4.19-5
 Requires:         pki-base = %{version}-%{release}
 
@@ -807,6 +809,8 @@ This package is a part of the PKI Core used by the Certificate System.
 %patch1 -p1
 %patch2 -p1
 %patch3 -p1
+%patch4 -p1
+%patch5 -p1
 
 %clean
 %{__rm} -rf %{buildroot}
@@ -1344,6 +1348,69 @@ fi
 %endif # %{with server}
 
 %changelog
+* Wed May 27 2020 Dogtag Team <pki-devel@redhat.com> 10.5.18-7
+- Patch for CMCResponse tool
+- Bugzilla Bug #1710109 - add RSA PSS support - fix CMCResponse tool (jmagne)
+
+* Tue May 19 2020 Dogtag Team <pki-devel@redhat.com> 10.5.18-6
+- Patch for CMC Credential Error, RSA PSS typo, and new profile
+  for directory-authentication-based Server-Side keygen
+- ##########################################################################
+- # RHEL 7.9:
+- ##########################################################################
+- Bugzilla Bug #1710109 - add RSA PSS support (jmagne)
+- Bugzilla Bug #1794213 - Server-Side keygen Enrollment for EE (cfu)
+- ##########################################################################
+- # RHCS 9.7:
+- ##########################################################################
+- # Bugzilla Bug #1733588 - Rebase redhat-pki, redhat-pki-theme, pki-core, and
+  # pki-console to 10.5.18 in RHCS 9.7
+
+* Thu May  7 2020 Dogtag Team <pki-devel@redhat.com> 10.5.18-5
+- Updated jss dependencies
+- Bugzilla Bug #1710109 - add RSA PSS support - fix SHA512 (jmagne)
+
+* Tue May  5 2020 Dogtag Team <pki-devel@redhat.com> 10.5.18-4
+- ##########################################################################
+- # RHEL 7.9:
+- ##########################################################################
+- Bugzilla Bug #1794213 - Server-Side keygen Enrollment for EE
+  additional support and touch-up (cfu)
+- ##########################################################################
+- # RHCS 9.7:
+- ##########################################################################
+- # Bugzilla Bug #1710975 - TPS - Searching the certificate DB for a brand new
+  # token takes too long. Bad search filter (rhcs-maint, ascheel, jmagne)
+
+* Sun Apr 19 2020 Dogtag Team <pki-devel@redhat.com> 10.5.18-3
+- Updated jss dependencies
+- ##########################################################################
+- # RHEL 7.9:
+- ##########################################################################
+- Bugzilla Bug #1794213 - Server-Side keygen Enrollment for EE (cfu)
+- Bugzilla Bug #1809273 - CRL generation performs an unindexed search (jmagne)
+- ##########################################################################
+- # RHCS 9.7:
+- ##########################################################################
+- # Bugzilla Bug #1549307 - No default TPS Auditor group (ascheel)
+
+* Mon Mar 30 2020 Dogtag Team <pki-devel@redhat.com> 10.5.18-2
+- Bugzilla Bug #1710109 - add RSA PSS support - fix IPA installer (jmagne)
+
+* Sun Mar 29 2020 Dogtag Team <pki-devel@redhat.com> 10.5.18-1
+- Updated jss dependencies
+- ##########################################################################
+- # RHEL 7.9:
+- ##########################################################################
+- Bugzilla Bug #1774174 - Rebase pki-core from 10.5.17 to 10.5.18 (RHEL)
+- ##########################################################################
+- # RHCS 9.7:
+- ##########################################################################
+- # Bugzilla Bug #1774177 - Rebase redhat-pki, redhat-pki-theme, pki-core, and
+  # pki-console to 10.5.18 in RHCS 9.7
+- # Bugzilla Bug #1774181 - Update RHCS version of CA, KRA, OCSP, and TKS so
+  # that it can be identified using a browser [RHCS]
+
 * Mon Dec  2 2019 Dogtag Team <pki-devel@redhat.com> 10.5.17-6
 - ##########################################################################
 - # RHEL 7.8:
