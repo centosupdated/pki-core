@@ -12,7 +12,7 @@ License:          GPLv2 and LGPLv2
 
 # For development (i.e. unsupported) releases, use x.y.z-0.n.<phase>.
 # For official (i.e. supported) releases, use x.y.z-r where r >=1.
-Version:          10.10.3
+Version:          10.10.4
 Release:          1%{?_timestamp}%{?_commit_id}%{?dist}
 #global           _phase -beta1
 
@@ -1399,11 +1399,17 @@ fi
 
 ################################################################################
 %changelog
+* Mon Feb 08 2021 Red Hat PKI Team <rhcs-maint@redhat.com> 10.10.4-1
+- Rebase to PKI 10.10.4
+- Bug 1664435 - Error instantiating class for challenge_password with SCEP request
+- Bug 1912418 - OCSP and TKS cloning failed due to duplicate replica ID
+- Bug 1916686 - Memory leak during ACME performance test
+- Bug 1919282 - ACME cert enrollment failed with HTTP 500
+
 * Thu Jan 14 2021 Red Hat PKI Team <rhcs-maint@redhat.com> 10.10.3-1
 - Rebase to PKI 10.10.3
 - Bug 1584550 - CRMFPopClient: unexpected behavior with -y option when values are specified
 - Bug 1590942 - CMCResponse treats -d as optional
-- Bug 1664435 - Error instantiating class for challenge_password with SCEP request
 - Bug 1890639 - Two-step installation with external certificates fails on HSM configured system
 - Bug 1912493 - pkispawn reports incorrect FIPS mode
 
