@@ -12,7 +12,7 @@ License:          GPLv2 and LGPLv2
 
 # For development (i.e. unsupported) releases, use x.y.z-0.n.<phase>.
 # For official (i.e. supported) releases, use x.y.z-r where r >=1.
-Version:          10.10.4
+Version:          10.10.5
 Release:          1%{?_timestamp}%{?_commit_id}%{?dist}
 #global           _phase -beta1
 
@@ -862,14 +862,8 @@ java_version=`%{java_home}/bin/java -XshowSettings:properties -version 2>&1 | se
 # otherwise get <major> version number
 java_version=`echo $java_version | sed -e 's/^1\.//' -e 's/\..*$//'`
 
-# get Tomcat <major>.<minor> version number
-tomcat_version=`/usr/sbin/tomcat version | sed -n 's/Server number: *\([0-9]\+\.[0-9]\+\).*/\1/p'`
-
-if [ $tomcat_version == "9.0" ]; then
-    app_server=tomcat-8.5
-else
-    app_server=tomcat-$tomcat_version
-fi
+# assume tomcat app_server
+app_server=tomcat-8.5
 
 %if 0%{?rhel}
 %{__mkdir_p} build
@@ -1399,6 +1393,10 @@ fi
 
 ################################################################################
 %changelog
+* Tue Feb 23 2021 Red Hat PKI Team <rhcs-maint@redhat.com> 10.10.5-1
+- Rebase to PKI 10.10.5
+- Bug 1929067 - PKI instance creation failed with new 389-ds-base build
+
 * Mon Feb 08 2021 Red Hat PKI Team <rhcs-maint@redhat.com> 10.10.4-1
 - Rebase to PKI 10.10.4
 - Bug 1664435 - Error instantiating class for challenge_password with SCEP request
