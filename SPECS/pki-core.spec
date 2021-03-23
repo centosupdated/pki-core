@@ -13,7 +13,7 @@ License:          GPLv2 and LGPLv2
 # For development (unsupported) releases, use x.y.z-0.n.unstable with alpha/beta phase.
 # For official (supported) releases, use x.y.z-r where r >=1 without alpha/beta phase.
 Version:          10.9.4
-Release:          1%{?_timestamp}%{?_commit_id}%{?dist}
+Release:          3%{?_timestamp}%{?_commit_id}%{?dist}
 #global           _phase -a1
 
 # To create a tarball from a version tag:
@@ -36,6 +36,8 @@ Source: https://github.com/dogtagpki/pki/archive/v%{version}%{?_phase}/pki-%{ver
 # BUILDSTDERR: Download error on https://pypi.org/simple/pytest-runner/:
 #   [Errno 111] Connection refused -- Some packages may not be found!
 Patch1: 0001-Removed-dependency-on-pytest-runner.patch
+Patch2: 0001-CVE-2021-20179-Fix-renewal-profile-approval-process.patch
+Patch3: 0004-pkispawn-fails-against-389-ds-1.4.3.19-3458-3465.patch
 
 ################################################################################
 # NSS
@@ -1363,6 +1365,12 @@ fi
 
 ################################################################################
 %changelog
+* Thu Mar 11 2021 Red Hat PKI Team <rhcs-maint@redhat.com> 10.9.4-3
+- Bug # 1933146 - PKI instance creation failed with new 389-ds-base build
+
+* Thu Feb 11 2021 Red Hat PKI Team <rhcs-maint@redhat.com> 10.9.4-2
+- CVE-2021-20179: Fix unprivileged users can renew any certificate
+
 * Fri Sep 11 2020 Red Hat PKI Team <rhcs-maint@redhat.com> 10.9.4-1
 - Rebased to PKI 10.9.4
 - Red Hat Bugzilla #1873235 - Fix SSL_ERROR_INAPPROPRIATE_FALLBACK_ALERT in pki ca-user-cert-add
