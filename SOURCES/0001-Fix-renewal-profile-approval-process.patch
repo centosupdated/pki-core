@@ -1,4 +1,4 @@
-From 8b3cb80954a932867c2d4d96eb1cced83fa78996 Mon Sep 17 00:00:00 2001
+From 608e9bbe537aba314b124ceef70f9b606ab7e121 Mon Sep 17 00:00:00 2001
 From: Fraser Tweedale <ftweedal@redhat.com>
 Date: Wed, 13 Jan 2021 18:27:46 +1100
 Subject: [PATCH] Fix renewal profile approval process
@@ -48,10 +48,10 @@ Signed-off-by: Alexander Scheel <ascheel@redhat.com>
  2 files changed, 79 insertions(+), 6 deletions(-)
 
 diff --git a/base/ca/src/com/netscape/ca/CertificateAuthority.java b/base/ca/src/com/netscape/ca/CertificateAuthority.java
-index 07f29fead..50292201b 100644
+index 560507168a..431ce9ff78 100644
 --- a/base/ca/src/com/netscape/ca/CertificateAuthority.java
 +++ b/base/ca/src/com/netscape/ca/CertificateAuthority.java
-@@ -2962,6 +2962,16 @@ public class CertificateAuthority
+@@ -1929,6 +1929,16 @@ public class CertificateAuthority
          }
  
          ProfileSubsystem ps = engine.getProfileSubsystem();
@@ -69,13 +69,13 @@ index 07f29fead..50292201b 100644
          CertEnrollmentRequest req = CertEnrollmentRequestFactory.create(
              new ArgBlock(), profile, httpReq.getLocale());
 diff --git a/base/ca/src/com/netscape/cms/servlet/cert/RenewalProcessor.java b/base/ca/src/com/netscape/cms/servlet/cert/RenewalProcessor.java
-index 917c64856..75677b5e4 100644
+index 4293cdd064..fd20f48267 100644
 --- a/base/ca/src/com/netscape/cms/servlet/cert/RenewalProcessor.java
 +++ b/base/ca/src/com/netscape/cms/servlet/cert/RenewalProcessor.java
-@@ -31,6 +31,7 @@ import java.util.Map;
- import javax.servlet.http.HttpServletRequest;
+@@ -32,6 +32,7 @@ import javax.servlet.http.HttpServletRequest;
  
- import org.apache.commons.lang.StringUtils;
+ import org.apache.commons.lang3.StringUtils;
+ import org.dogtagpki.server.ca.CAEngine;
 +import org.dogtagpki.server.authorization.AuthzToken;
  import org.mozilla.jss.netscape.security.x509.BasicConstraintsExtension;
  import org.mozilla.jss.netscape.security.x509.X509CertImpl;
@@ -166,5 +166,5 @@ index 917c64856..75677b5e4 100644
              // create and populate requests
              ///////////////////////////////////////////////
 -- 
-2.29.2
+2.26.2
 
