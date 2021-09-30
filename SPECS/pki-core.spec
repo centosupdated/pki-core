@@ -12,7 +12,7 @@ License:          GPLv2 and LGPLv2
 
 # For development (i.e. unsupported) releases, use x.y.z-0.n.<phase>.
 # For official (i.e. supported) releases, use x.y.z-r where r >=1.
-Version:          10.11.0
+Version:          10.11.2
 Release:          2%{?_timestamp}%{?_commit_id}%{?dist}
 #global           _phase -alpha1
 
@@ -30,7 +30,7 @@ Source: https://github.com/dogtagpki/pki/archive/v%{version}%{?_phase}/pki-%{ver
 #     <version tag> \
 #     > pki-VERSION-RELEASE.patch
 # Patch: pki-VERSION-RELEASE.patch
-Patch1: 0001-Bug-1992337-Double-issuance-of-non-CA-subsystem-cert.patch
+Patch1: 0001-Fix-Bug-2001576-pki-instance-creation-fails-for-IPA-.patch
 
 # md2man isn't available on i686. Additionally, we aren't generally multi-lib
 # compatible (https://fedoraproject.org/wiki/Packaging:Java)
@@ -1091,6 +1091,7 @@ fi
 %license base/tools/LICENSE
 %doc base/tools/doc/README
 %{_bindir}/p7tool
+%{_bindir}/p12tool
 %{_bindir}/pistool
 %{_bindir}/pki
 %{_bindir}/revoker
@@ -1362,6 +1363,12 @@ fi
 
 ################################################################################
 %changelog
+* Fri Sep 24 2021 Red Hat PKI Team <rhcs-maint@redhat.com> 10.11.2-2
+- Bug 2001576 - pki instance creation fails for IPA in FIPS mode
+
+* Fri Sep 17 2021 Red Hat PKI Team <rhcs-maint@redhat.com> 10.11.2-1
+- Rebase to PKI 10.11.2
+
 * Thu Aug 12 2021 Red Hat PKI Team <rhcs-maint@redhat.com> 10.11.0-2
 - Bug 1992337 - Double issuance of non-CA subsystem certs at installation
 
