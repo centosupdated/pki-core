@@ -15,8 +15,8 @@ License:          GPLv2 and LGPLv2
 
 # For development (i.e. unsupported) releases, use x.y.z-0.n.<phase>.
 # For official (i.e. supported) releases, use x.y.z-r where r >=1.
-Version:          11.0.1
-Release:          3%{?_timestamp}%{?_commit_id}%{?dist}
+Version:          11.0.3
+Release:          1%{?_timestamp}%{?_commit_id}%{?dist}
 #global           _phase -alpha1
 
 # To create a tarball from a version tag:
@@ -26,7 +26,6 @@ Release:          3%{?_timestamp}%{?_commit_id}%{?dist}
 #     -o pki-<version>.tar.gz \
 #     <version tag>
 Source: https://github.com/dogtagpki/pki/archive/v%{version}%{?_phase}/pki-%{version}%{?_phase}.tar.gz
-Patch1: 0001-Use-fstack-protector-strong-compiler-flag.patch
 
 # To create a patch for all changes since a version tag:
 # $ git format-patch \
@@ -1370,6 +1369,11 @@ fi
 
 ################################################################################
 %changelog
+* Wed Jan 19 2022 Red Hat PKI Team <rhcs-maint@redhat.com> - 11.0.3-1
+- Bug #2033109 Invalid certificates with creation of subCA (pkispawn single step)[rhel-9.0.0]
+- Bug #2013141 kra-key-retrieve failed to accept xml input format to generate .p12 key through cli
+- Bug #2029838 SHA1withRSA being listed in signing certificates while approving certificate via Agent page in browser
+
 * Thu Dec 02 2021 Red Hat PKI Team <rhcs-maint@redhat.com> - 11.0.1-3
 - Change gcc compiler flags to fix annobin gating failures
 
@@ -1391,9 +1395,6 @@ fi
 - Rebuilt for IMA sigs, glibc 2.34, aarch64 flags
   Related: rhbz#1991688
 
-* Tue May 18 2021 Red Hat PKI Team <rhcs-maint@redhat.com> 10.11.0-0.1
-- Rebase to PKI 10.11.0-alpha1
-
 * Thu Jul  1 2021 Red Hat PKI Team <rhcs-maint@redhat.com> - 11.0.0-0.3
 - Drop sudo dependency
 
@@ -1402,3 +1403,6 @@ fi
 
 * Fri Jun 25 2021 Red Hat PKI Team <rhcs-maint@redhat.com> - 11.0.0-0.1
 - Rebase to PKI 11.0.0-alpha1
+
+* Tue May 18 2021 Red Hat PKI Team <rhcs-maint@redhat.com> 10.11.0-0.1
+- Rebase to PKI 10.11.0-alpha1
