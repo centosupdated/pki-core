@@ -13,7 +13,7 @@ License:          GPLv2 and LGPLv2
 # For development (i.e. unsupported) releases, use x.y.z-0.n.<phase>.
 # For official (i.e. supported) releases, use x.y.z-r where r >=1.
 Version:          10.11.2
-Release:          4%{?_timestamp}%{?_commit_id}%{?dist}
+Release:          5%{?_timestamp}%{?_commit_id}%{?dist}
 #global           _phase -alpha1
 
 # To create a tarball from a version tag:
@@ -33,6 +33,7 @@ Source: https://github.com/dogtagpki/pki/archive/v%{version}%{?_phase}/pki-%{ver
 Patch1: 0001-Fix-Bug-2001576-pki-instance-creation-fails-for-IPA-.patch
 Patch2: 0001-Fix-replica-reinstallation.patch
 Patch3: 0001-Fix-AJP-connector-migration.patch
+Patch4: 0001-Fix-pki-server-migrate-CLI.patch
 
 # md2man isn't available on i686. Additionally, we aren't generally multi-lib
 # compatible (https://fedoraproject.org/wiki/Packaging:Java)
@@ -1365,6 +1366,9 @@ fi
 
 ################################################################################
 %changelog
+* Wed Mar 09 2022 Red Hat PKI Team <rhcs-maint@redhat.com> 10.11.2-5
+- Bug 2061458 - Additional fix for AJP connector migration
+
 * Tue Jan 04 2022 Red Hat PKI Team <rhcs-maint@redhat.com> 10.11.2-4
 - Bug 2029023 - Fix AJP connector migration
 
