@@ -65,13 +65,13 @@
 Name:             pki-core
 %if 0%{?rhel}
 Version:                10.5.18
-%define redhat_release  23
+%define redhat_release  24
 %define redhat_stage    0
 #%define default_release %{redhat_release}.%{redhat_stage}
 %define default_release %{redhat_release}
 %else
 Version:                10.5.18
-%define fedora_release  23
+%define fedora_release  24
 %define fedora_stage    0
 #%define default_release %{fedora_release}.%{fedora_stage}
 %define default_release %{fedora_release}
@@ -121,7 +121,6 @@ BuildRequires:    python-lxml
 BuildRequires:    python-sphinx
 BuildRequires:    velocity
 BuildRequires:    xalan-j2
-BuildRequires:    xerces-j2
 
 %if 0%{?rhel} && 0%{?rhel} <= 7
 # 'resteasy-base' is a subset of the complete set of
@@ -228,6 +227,7 @@ Patch17: pki-core-rhel-7-9-rhcs-9-7-bu-11.patch
 Patch19: pki-core-rhel-7-9-rhcs-9-7-bu-15.patch
 #Patch20: pki-core-rhel-7-9-rhcs-9-7-bu-17.patch
 Patch21: pki-core-rhel-7-9-rhcs-9-7-bu-18.patch
+Patch22: pki-core-rhel-7-9-rhcs-9-7-bu-19.patch
 
 # Obtain version phase number (e. g. - used by "alpha", "beta", etc.)
 #
@@ -429,7 +429,6 @@ Requires:    resteasy-jackson-provider >= 3.0.17-1
 %endif
 
 Requires:         xalan-j2
-Requires:         xerces-j2
 Requires:         xml-commons-apis
 Requires:         xml-commons-resolver
 
@@ -850,6 +849,7 @@ This package is a part of the PKI Core used by the Certificate System.
 %patch19 -p1
 #%patch20 -p1
 %patch21 -p1
+%patch22 -p1
 
 %clean
 %{__rm} -rf %{buildroot}
@@ -996,7 +996,6 @@ if [ -f /etc/debian_version ]; then
     ln -sf /usr/share/java/jackson-xc.jar %{buildroot}%{_datadir}/pki/server/common/lib/jackson-xc.jar
     ln -sf /usr/share/java/jss4.jar %{buildroot}%{_datadir}/pki/server/common/lib/jss4.jar
     ln -sf /usr/share/java/symkey.jar %{buildroot}%{_datadir}/pki/server/common/lib/symkey.jar
-    ln -sf /usr/share/java/xercesImpl.jar %{buildroot}%{_datadir}/pki/server/common/lib/xerces-j2.jar
     ln -sf /usr/share/java/xml-apis.jar %{buildroot}%{_datadir}/pki/server/common/lib/xml-commons-apis.jar
     ln -sf /usr/share/java/xml-resolver.jar %{buildroot}%{_datadir}/pki/server/common/lib/xml-commons-resolver.jar
 fi
@@ -1387,6 +1386,19 @@ fi
 %endif # %{with server}
 
 %changelog
+* Wed Oct 26 2022 Dogtag Team <devel@lists.dogtagpki.org> 10.5.18-24
+- ##########################################################################
+- # RHEL 7.9 (Batch Update 19):
+- ##########################################################################
+- Bugzilla Bug #2107329 - CVE-2022-2414 pki-core: access to external
+  entities when parsing XML can lead to XXE [rhel-7.9.z] (ckelley, mharmsen)
+- ##########################################################################
+- # RHCS 9.7 (Batch Update 19):
+- ##########################################################################
+- Bugzilla Bug #2107325 - CVE-2022-2414 pki-core: access to external
+  entities when parsing XML can lead to XXE [certificate_system_9.7.z]
+  (ckelley, mharmsen)
+
 * Mon Oct 10 2022 Dogtag Team <devel@lists.dogtagpki.org> 10.5.18-23
 - ##########################################################################
 - # RHEL 7.9 (Batch Update 18):
