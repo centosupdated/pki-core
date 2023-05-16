@@ -12,9 +12,10 @@ License:          GPLv2 and LGPLv2
 
 # For development (i.e. unsupported) releases, use x.y.z-0.n.<phase>.
 # For official (i.e. supported) releases, use x.y.z-r where r >=1.
-Version:          10.12.0
-Release:          4%{?_timestamp}%{?_commit_id}%{?dist}
-#global           _phase -alpha1
+%global           release_number 1
+Version:          10.14.3
+Release:          %{?release_number}%{?_timestamp}%{?_commit_id}%{?dist}
+#global           _phase
 
 # To create a tarball from a version tag:
 # $ git archive \
@@ -30,10 +31,6 @@ Source: https://github.com/dogtagpki/pki/archive/v%{version}%{?_phase}/pki-%{ver
 #     <version tag> \
 #     > pki-VERSION-RELEASE.patch
 # Patch: pki-VERSION-RELEASE.patch
-
-Patch0: 0001-Fix-pki-healthcheck-for-clones.patch
-Patch1: 0001-Disable-access-to-external-entities-when-parsing-XML.patch
-Patch2: 0001-Fix-accidental-renaming-of-factories-in-conflict-res.patch
 
 # md2man isn't available on i686. Additionally, we aren't generally multi-lib
 # compatible (https://fedoraproject.org/wiki/Packaging:Java)
@@ -787,9 +784,9 @@ BuildArch:        noarch
 Obsoletes:        pki-console < %{version}-%{release}
 Provides:         pki-console = %{version}-%{release}
 
-BuildRequires:    idm-console-framework >= 1.2.0
+BuildRequires:    idm-console-framework >= 1.2.0, idm-console-framework < 2.0.0
 
-Requires:         idm-console-framework >= 1.2.0
+Requires:         idm-console-framework >= 1.2.0, idm-console-framework < 2.0.0
 Requires:         %{product_id}-base-java = %{version}-%{release}
 Requires:         %{product_id}-console-theme = %{version}-%{release}
 
@@ -1406,6 +1403,16 @@ fi
 
 ################################################################################
 %changelog
+* Fri Feb 03 2023 Red Hat PKI Team <rhcs-maint@redhat.com> 10.14.3-1
+- Rebase to PKI 10.14.3
+- Bug 1959057 - An error has ocorred (IPA Error 4301:CertificateOperationError)
+- Bug 2016164 - IdM Install fails on RHEL 8.5 Beta when DISA STIG is applied
+- Bug 2022561 - ipa-healthcheck CADogtagCertsConfigCheck fail to process the scenario of renewed IPA CA certificates ( ipa get_cert_from_db() )
+
+* Tue Nov 29 2022 Red Hat PKI Team <rhcs-maint@redhat.com> 10.14.2-1
+- Rebase to PKI 10.14.2
+- Bug 2149253 - Rebase to upstream version v2.14.2
+
 * Mon Jul 25 2022 Red Hat PKI Team <rhcs-maint@redhat.com> 10.12.0-4
 - Bug 2107334 - CVE-2022-2414 access to external entities when parsing XML can lead to XXE
 - Rename packages to idm-pki
