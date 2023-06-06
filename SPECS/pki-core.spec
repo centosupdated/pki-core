@@ -65,13 +65,13 @@
 Name:             pki-core
 %if 0%{?rhel}
 Version:                10.5.18
-%define redhat_release  25
+%define redhat_release  27
 %define redhat_stage    0
 #%define default_release %{redhat_release}.%{redhat_stage}
 %define default_release %{redhat_release}
 %else
 Version:                10.5.18
-%define fedora_release  25
+%define fedora_release  27
 %define fedora_stage    0
 #%define default_release %{fedora_release}.%{fedora_stage}
 %define default_release %{fedora_release}
@@ -229,6 +229,8 @@ Patch19: pki-core-rhel-7-9-rhcs-9-7-bu-15.patch
 Patch21: pki-core-rhel-7-9-rhcs-9-7-bu-18.patch
 Patch22: pki-core-rhel-7-9-rhcs-9-7-bu-19.patch
 Patch23: pki-core-rhel-7-9-rhcs-9-7-bu-21.patch
+#Patch24: pki-core-rhel-7-9-rhcs-9-7-bu-22.patch
+Patch25: pki-core-rhel-7-9-rhcs-9-7-bu-23.patch
 
 # Obtain version phase number (e. g. - used by "alpha", "beta", etc.)
 #
@@ -852,6 +854,8 @@ This package is a part of the PKI Core used by the Certificate System.
 %patch21 -p1
 %patch22 -p1
 %patch23 -p1
+#%patch24 -p1
+%patch25 -p1
 
 %clean
 %{__rm} -rf %{buildroot}
@@ -1388,6 +1392,34 @@ fi
 %endif # %{with server}
 
 %changelog
+* Mon May  1 2023 Dogtag Team <devel@lists.dogtagpki.org> 10.5.18-27
+- ##########################################################################
+- # RHEL 7.9 (Batch Update 23):
+- ##########################################################################
+- ##########################################################################
+- # RHCS 9.7 (Batch Update 23):
+- ##########################################################################
+- Bugzilla Bug #2179305 - Unable to use the TPS UI "Token Filter" to filter
+  a list of tokens [RHCS 9.7] (ckelley)
+- Bugzilla Bug #2092522 - TPS Not allowing Token Status Change based on
+  Revoke True/False and Hold till last True/False [RHCS 9.7.z] (cfu)
+- Bugzilla Bug #2176233 - TPS Not allowing Token Status Change based on
+  Revoke True/False and Hold till last True/False (part 2) [RHCS 9.7.z] (cfu)
+
+* Fri Mar 24 2023 Dogtag Team <devel@lists.dogtagpki.org> 10.5.18-26
+- ##########################################################################
+- # RHEL 7.9 (Batch Update 22):
+- ##########################################################################
+- ##########################################################################
+- # RHCS 9.7 (Batch Update 22):
+- ##########################################################################
+- Bugzilla Bug #2179305 - Unable to use the TPS UI "Token Filter" to filter
+  a list of tokens [RHCS 9.7] (ckelley)
+- Bugzilla Bug #2092522 - TPS Not allowing Token Status Change based on
+  Revoke True/False and Hold till last True/False [RHCS 9.7.z] (cfu)
+- Bugzilla Bug #2176233 - TPS Not allowing Token Status Change based on
+  Revoke True/False and Hold till last True/False (part 2) [RHCS 9.7.z] (cfu)
+
 * Fri Feb 10 2023 Dogtag Team <devel@lists.dogtagpki.org> 10.5.18-25
 - ##########################################################################
 - # RHEL 7.9 (Batch Update 21):
