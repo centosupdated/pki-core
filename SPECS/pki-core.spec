@@ -65,13 +65,13 @@
 Name:             pki-core
 %if 0%{?rhel}
 Version:                10.5.18
-%define redhat_release  27
+%define redhat_release  32
 %define redhat_stage    0
 #%define default_release %{redhat_release}.%{redhat_stage}
 %define default_release %{redhat_release}
 %else
 Version:                10.5.18
-%define fedora_release  27
+%define fedora_release  32
 %define fedora_stage    0
 #%define default_release %{fedora_release}.%{fedora_stage}
 %define default_release %{fedora_release}
@@ -92,6 +92,7 @@ BuildRoot:        %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 
 BuildRequires:    cmake >= 2.8.9-1
 BuildRequires:    gcc-c++
+BuildRequires:    git
 BuildRequires:    zip
 BuildRequires:    java-1.8.0-openjdk-devel
 BuildRequires:    redhat-rpm-config
@@ -105,8 +106,8 @@ BuildRequires:    slf4j
 %if 0%{?fedora} || 0%{?rhel} > 7
 BuildRequires:    slf4j-jdk14
 %endif
-BuildRequires:    nspr-devel
-BuildRequires:    nss-devel >= 3.28.3
+BuildRequires:    nspr-devel >= 4.35.0-1
+BuildRequires:    nss-devel >= 3.90.0-2
 
 %if 0%{?rhel} && 0%{?rhel} <= 7
 BuildRequires:    nuxwdog-client-java >= 1.0.5-1
@@ -165,7 +166,7 @@ BuildRequires:    policycoreutils-python-utils
 BuildRequires:    python-ldap
 BuildRequires:    junit
 BuildRequires:    jpackage-utils >= 0:1.7.5-10
-BuildRequires:    jss >= 4.4.9-3
+BuildRequires:    jss >= 4.4.9-4
 %if 0%{?rhel} && 0%{?rhel} <= 7
 BuildRequires:    tomcatjss >= 7.2.5-1
 %else
@@ -231,6 +232,12 @@ Patch22: pki-core-rhel-7-9-rhcs-9-7-bu-19.patch
 Patch23: pki-core-rhel-7-9-rhcs-9-7-bu-21.patch
 #Patch24: pki-core-rhel-7-9-rhcs-9-7-bu-22.patch
 Patch25: pki-core-rhel-7-9-rhcs-9-7-bu-23.patch
+Patch26: pki-core-rhel-7-9-rhcs-9-7-CY24Q2.patch
+Patch27: pki-core-rhel-7-9-rhcs-9-7-CVE-2023-4727.patch
+Patch28: pki-core-rhel-7-9-rhcs-9-7-CY24Q2.1.patch
+Patch29: pki-core-rhel-7-9-rhcs-9-7-CY24Q2.2.patch
+Patch30: pki-core-rhel-7-9-rhcs-9-7-CY24Q2.3.patch
+Patch31: pki-core-rhel-7-9-rhcs-9-7-CY24Q2.4.patch
 
 # Obtain version phase number (e. g. - used by "alpha", "beta", etc.)
 #
@@ -330,8 +337,8 @@ Group:            System Environment/Libraries
 
 Requires:         java-1.8.0-openjdk-headless
 Requires:         jpackage-utils >= 0:1.7.5-10
-Requires:         jss >= 4.4.9-3
-Requires:         nss >= 3.28.3
+Requires:         jss >= 4.4.9-4
+Requires:         nss >= 3.90.0-2
 
 Provides:         symkey = %{version}-%{release}
 
@@ -378,7 +385,7 @@ Obsoletes:        pki-util < %{version}-%{release}
 
 Conflicts:        freeipa-server < 3.0.0
 
-Requires:         nss >= 3.28.3
+Requires:         nss >= 3.90.0-2
 Requires:         python2-cryptography
 Requires:         python-nss
 Requires:         python-requests >= 2.6.0
@@ -409,7 +416,7 @@ Requires:         slf4j-jdk14
 %endif
 Requires:         javassist
 Requires:         jpackage-utils >= 0:1.7.5-10
-Requires:         jss >= 4.4.9-3
+Requires:         jss >= 4.4.9-4
 Requires:         ldapjdk >= 4.19-5
 Requires:         pki-base = %{version}-%{release}
 
@@ -480,7 +487,7 @@ Obsoletes:        pki-native-tools < %{version}-%{release}
 Obsoletes:        pki-java-tools < %{version}-%{release}
 
 Requires:         openldap-clients
-Requires:         nss-tools >= 3.28.3
+Requires:         nss-tools >= 3.90.0-2
 Requires:         java-1.8.0-openjdk-headless
 Requires:         pki-base = %{version}-%{release}
 Requires:         pki-base-java = %{version}-%{release}
@@ -771,7 +778,7 @@ Requires(postun): systemd-units
 # additional runtime requirements needed to run native 'tpsclient'
 # REMINDER:  Revisit these once 'tpsclient' is rewritten as a Java app
 
-Requires:         nss-tools >= 3.28.3
+Requires:         nss-tools >= 3.90.0-2
 Requires:         openldap-clients
 %if 0%{?package_fedora_packages} || 0%{?package_rhel_packages}
 Requires:         pki-symkey = %{version}-%{release}
@@ -826,36 +833,14 @@ This package is a part of the PKI Core used by the Certificate System.
 
 %endif # %{with server}
 
-
+# Replace "%setup -q -n %{name}-%{version}%{?prerel}" with "%autosetup -S git"
+# in order to use "git apply <binary patch>" since "%patch0 -p1" doesn't
+# support binary patches!
 %prep
-%setup -q -n %{name}-%{version}%{?prerel}
 
-%patch0 -p1
-%patch1 -p1
-%patch2 -p1
-%patch3 -p1
-%patch4 -p1
-%patch5 -p1
-%patch6 -p1
-%patch7 -p1
-%patch8 -p1
-%patch9 -p1
-%patch10 -p1
-%patch11 -p1
-%patch12 -p1
-%patch13 -p1
-%patch14 -p1
-%patch15 -p1
-%patch16 -p1
-%patch17 -p1
-#%patch18 -p1
-%patch19 -p1
-#%patch20 -p1
-%patch21 -p1
-%patch22 -p1
-%patch23 -p1
-#%patch24 -p1
-%patch25 -p1
+
+%autosetup -S git
+
 
 %clean
 %{__rm} -rf %{buildroot}
@@ -1392,6 +1377,177 @@ fi
 %endif # %{with server}
 
 %changelog
+* Mon Jun 3 2024 Dogtag Team <devel@lists.dogtagpki.org> 10.5.18-32
+- ##########################################################################
+- # RHEL 7.9 (Async Security Update CY24Q2.4):
+- ##########################################################################
+- Updated nspr-devel and nss-devel build requirements as well as nss and
+  nss-tools runtime requirements (mharmsen)
+- Updated jss dependencies (mharmsen)
+- Added git build dependency (mharmsen)
+- Additional trivial fix (jmagne)
+- RHEL-9917 - EMBARGOED CVE-2023-4727 pki-core: dogtag ca:
+  token authentication bypass vulnerability [rhel-7.9.z] (jmagne)
+- RHEL-24339 - pki-core - PrettyPrintCert does not properly
+  translate AIA information into a readable format [RHEL 7.9.z] (mfargett)
+- RHEL-26881 - Fix additional OID mappings [RHEL 7.9.z] (mfargett)
+- ##########################################################################
+- # RHCS 9.7 (Async Security Update CY24Q2.4):
+- ##########################################################################
+- Bug 2047831 - Coolkey Hardcoded RSA Max Key Size
+  [RHCS 9.7.z] (jmagne)
+- Bug 2121463 - Add Secure Channel Support for AES-256 Keys
+  [RHCS 9.7.z] (jmagne)
+- Bug 2177785 - TPS missing Host header field in HTTP/1.1 request
+  message [RHCS 9.7.z] (mfargett)
+- Bug 2180920 - add AES support for TMS server-side keygen on latest
+  HSM / FIPS environment [RHCS 9.7.z] (jmagne)
+- Bug 2233158 - Make key wrapping algorithm configurable
+  between AES-KWP and AES-CBC [RHCS 9.7.z] (jmagne)
+- Bug 2253682 - pkidestroy log keeps HSM token password
+  [RHCS 9.7.z] (mfargett, jmagne)
+- Bug 2265180 - Add Support for Symmetric Key Rollover
+  [RHCS 9.7.z] (jmagne)
+- Bug 2280722 - Shared token is not generated for TPS and TKS
+  during install despite adding pki_import_shared_secret=True param
+  at install [RHCS 9.7.z] (jmagne)
+
+* Fri May 31 2024 Dogtag Team <devel@lists.dogtagpki.org> 10.5.18-31
+- ##########################################################################
+- # RHEL 7.9 (Async Security Update CY24Q2.3):
+- ##########################################################################
+- Updated nspr-devel and nss-devel build requirements as well as nss and
+  nss-tools runtime requirements (mharmsen)
+- Updated jss dependencies (mharmsen)
+- Added git build dependency (mharmsen)
+- Additional trivial fix (jmagne)
+- RHEL-9917 - EMBARGOED CVE-2023-4727 pki-core: dogtag ca:
+  token authentication bypass vulnerability [rhel-7.9.z] (jmagne)
+- RHEL-24339 - pki-core - PrettyPrintCert does not properly
+  translate AIA information into a readable format [RHEL 7.9.z] (mfargett)
+- RHEL-26881 - Fix additional OID mappings [RHEL 7.9.z] (mfargett)
+- ##########################################################################
+- # RHCS 9.7 (Async Security Update CY24Q2.3):
+- ##########################################################################
+- Bug 2047831 - Coolkey Hardcoded RSA Max Key Size
+  [RHCS 9.7.z] (jmagne)
+- Bug 2121463 - Add Secure Channel Support for AES-256 Keys
+  [RHCS 9.7.z] (jmagne)
+- Bug 2177785 - TPS missing Host header field in HTTP/1.1 request
+  message [RHCS 9.7.z] (mfargett)
+- Bug 2180920 - add AES support for TMS server-side keygen on latest
+  HSM / FIPS environment [RHCS 9.7.z] (jmagne)
+- Bug 2233158 - Make key wrapping algorithm configurable
+  between AES-KWP and AES-CBC [RHCS 9.7.z] (jmagne)
+- Bug 2253682 - pkidestroy log keeps HSM token password
+  [RHCS 9.7.z] (mfargett, jmagne)
+- Bug 2265180 - Add Support for Symmetric Key Rollover
+  [RHCS 9.7.z] (jmagne)
+- Bug 2280722 - Shared token is not generated for TPS and TKS
+  during install despite adding pki_import_shared_secret=True param
+  at install [RHCS 9.7.z] (jmagne)
+
+* Thu May 23 2024 Dogtag Team <devel@lists.dogtagpki.org> 10.5.18-30
+- ##########################################################################
+- # RHEL 7.9 (Async Security Update CY24Q2.2):
+- ##########################################################################
+- Updated nspr-devel and nss-devel build requirements as well as nss and
+  nss-tools runtime requirements (mharmsen)
+- Updated jss dependencies (mharmsen)
+- Added git build dependency (mharmsen)
+- Additional trivial fix (jmagne)
+- RHEL-9917 - EMBARGOED CVE-2023-4727 pki-core: dogtag ca:
+  token authentication bypass vulnerability [rhel-7.9.z] (jmagne)
+- RHEL-24339 - pki-core - PrettyPrintCert does not properly
+  translate AIA information into a readable format [RHEL 7.9.z] (mfargett)
+- RHEL-26881 - Fix additional OID mappings [RHEL 7.9.z] (mfargett)
+- ##########################################################################
+- # RHCS 9.7 (Async Security Update CY24Q2.2):
+- ##########################################################################
+- Bug 2047831 - Coolkey Hardcoded RSA Max Key Size
+  [RHCS 9.7.z] (jmagne)
+- Bug 2121463 - Add Secure Channel Support for AES-256 Keys
+  [RHCS 9.7.z] (jmagne)
+- Bug 2177785 - TPS missing Host header field in HTTP/1.1 request
+  message [RHCS 9.7.z] (mfargett)
+- Bug 2180920 - add AES support for TMS server-side keygen on latest
+  HSM / FIPS environment [RHCS 9.7.z] (jmagne)
+- Bug 2233158 - Make key wrapping algorithm configurable
+  between AES-KWP and AES-CBC [RHCS 9.7.z] (jmagne)
+- Bug 2253682 - pkidestroy log keeps HSM token password
+  [RHCS 9.7.z] (mfargett, jmagne)
+- Bug 2265180 - Add Support for Symmetric Key Rollover
+  [RHCS 9.7.z] (jmagne)
+- Bug 2280722 - Shared token is not generated for TPS and TKS
+  during install despite adding pki_import_shared_secret=True param
+  at install [RHCS 9.7.z] (jmagne)
+
+* Fri May 17 2024 Dogtag Team <devel@lists.dogtagpki.org> 10.5.18-29
+- ##########################################################################
+- # RHEL 7.9 (Async Security Update CY24Q2.1):
+- ##########################################################################
+- Updated nspr-devel and nss-devel build requirements as well as nss and
+  nss-tools runtime requirements (mharmsen)
+- Updated jss dependencies (mharmsen)
+- Added git build dependency (mharmsen)
+- Additional trivial fix (jmagne)
+- RHEL-9917 - EMBARGOED CVE-2023-4727 pki-core: dogtag ca:
+  token authentication bypass vulnerability [rhel-7.9.z] (jmagne)
+- RHEL-24339 - pki-core - PrettyPrintCert does not properly
+  translate AIA information into a readable format [RHEL 7.9.z] (mfargett)
+- RHEL-26881 - Fix additional OID mappings [RHEL 7.9.z] (mfargett)
+- ##########################################################################
+- # RHCS 9.7 (Async Security Update CY24Q2.1):
+- ##########################################################################
+- Bug 2047831 - Coolkey Hardcoded RSA Max Key Size
+  [RHCS 9.7.z] (jmagne)
+- Bug 2121463 - Add Secure Channel Support for AES-256 Keys
+  [RHCS 9.7.z] (jmagne)
+- Bug 2177785 - TPS missing Host header field in HTTP/1.1 request
+  message [RHCS 9.7.z] (mfargett)
+- Bug 2180920 - add AES support for TMS server-side keygen on latest
+  HSM / FIPS environment [RHCS 9.7.z] (jmagne)
+- Bug 2233158 - Make key wrapping algorithm configurable
+  between AES-KWP and AES-CBC [RHCS 9.7.z] (jmagne)
+- Bug 2253682 - pkidestroy log keeps HSM token password
+  [RHCS 9.7.z] (mfargett, jmagne)
+- Bug 2265180 - Add Support for Symmetric Key Rollover
+  [RHCS 9.7.z] (jmagne)
+- Bug 2280722 - Shared token is not generated for TPS and TKS
+  during install despite adding pki_import_shared_secret=True param
+  at install [RHCS 9.7.z] (jmagne)
+
+* Thu Apr 18 2024 Dogtag Team <devel@lists.dogtagpki.org> 10.5.18-28
+- ##########################################################################
+- # RHEL 7.9 (Async Security Update CY24Q2):
+- ##########################################################################
+- Updated nspr-devel and nss-devel build requirements as well as nss and
+  nss-tools runtime requirements (mharmsen)
+- Updated jss dependencies (mharmsen)
+- Added git build dependency (mharmsen)
+- RHEL-9917 - EMBARGOED CVE-2023-4727 pki-core: dogtag ca:
+  token authentication bypass vulnerability [rhel-7.9.z] (jmagne)
+- RHEL-24339 - pki-core - PrettyPrintCert does not properly
+  translate AIA information into a readable format [RHEL 7.9.z] (mfargett)
+- RHEL-26881 - Fix additional OID mappings [RHEL 7.9.z] (mfargett)
+- ##########################################################################
+- # RHCS 9.7 (Async Security Update CY24Q2):
+- ##########################################################################
+- Bug 2047831 - Coolkey Hardcoded RSA Max Key Size
+  [RHCS 9.7.z] (jmagne)
+- Bug 2121463 - Add Secure Channel Support for AES-256 Keys
+  [RHCS 9.7.z] (jmagne)
+- Bug 2177785 - TPS missing Host header field in HTTP/1.1 request
+  message [RHCS 9.7.z] (mfargett)
+- Bug 2180920 - add AES support for TMS server-side keygen on latest
+  HSM / FIPS environment [RHCS 9.7.z] (jmagne)
+- Bug 2233158 - Make key wrapping algorithm configurable
+  between AES-KWP and AES-CBC [RHCS 9.7.z] (jmagne)
+- Bug 2253682 - pkidestroy log keeps HSM token password
+  [RHCS 9.7.z] (mfargett)
+- Bug 2265180 - Add Support for Symmetric Key Rollover
+  [RHCS 9.7.z] (jmagne)
+
 * Mon May  1 2023 Dogtag Team <devel@lists.dogtagpki.org> 10.5.18-27
 - ##########################################################################
 - # RHEL 7.9 (Batch Update 23):
